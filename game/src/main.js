@@ -120,11 +120,14 @@ function shotCover() {
   // Freeze the blow that just landed: Furnace Blast at Ember 3 with
   // Strength 2 into a Vulnerable knight is (16+2+3) x1.5 = 31, arc,
   // burst and recoil all in frame; the PLAN line prices the next one.
+  c.burnsThisTurn = 2; c.burns = 2;
   c.foes[0].flash = Date.now();
-  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 62, y: 44, big: true }];
+  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 62, y: 44, big: true },
+    { id: 'shot-burn', kind: 'burn', fromX: 58, fromY: 104, x: FURNACE_X, y: FURNACE_Y, label: 'Coal Toss' }];
   G.floaters = [
-    { id: 's1', x: 45, y: 34, text: '-31 CRIT!', cls: 'floater-crit' },
-    { id: 's2', x: 35, y: 54, text: '+11 BLOCK', cls: 'floater-block' },
+    { id: 's0', x: 44, y: 34, text: '🔥 BURN CHAIN ×2!', cls: 'floater-moment' },
+    { id: 's1', x: 57, y: 59, text: '-31 CRIT!', cls: 'floater-crit' },
+    { id: 's2', x: 35, y: 58, text: '+11 BLOCK', cls: 'floater-block' },
   ];
   render();
 }
@@ -173,7 +176,8 @@ function shotBoss() {
   c.energy = 5; c.maxEnergy = 4; c.ember = 5; c.block = 14; c.str = 4; c.thorns = 3; c.turn = 6;
   c.powers = { living_locomotive: 1 };
   // Phase two: below half health the Terminus changed its rhythm and
-  // summoned a Ticket Ghost (already burned away); intent shows atk 34.
+  // summoned a Ticket Ghost (already burned away); intent shows atk 36
+  // (32 base + 4 Strength).
   c.foes[0].hp = 104; c.foes[0].vuln = 3; c.foes[0].poison = 7; c.foes[0].str = 4;
   c.foes[0].phase2 = true; c.foes[0].moves = BOSS_PHASES.ashen_terminus.moves; c.foes[0].moveIdx = 4;
   battleLog('"ALL PASSENGERS MUST ALIGHT," says the station, in your predecessor\'s voice.');
@@ -181,7 +185,10 @@ function shotBoss() {
   // Terminus Cannon just landed: (30+4+5) x1.5 Vulnerable = 58.
   c.foes[0].flash = Date.now();
   G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 86, y: 44, big: true }];
-  G.floaters = [{ id: 's3', x: 82, y: 24, text: '-58 CRIT!', cls: 'floater-crit' }];
+  G.floaters = [
+    { id: 's4', x: 42, y: 34, text: '🚂 DEPARTURE ×5!', cls: 'floater-moment' },
+    { id: 's3', x: 77, y: 55, text: '-58 CRIT!', cls: 'floater-crit' },
+  ];
   render();
 }
 function boot() {

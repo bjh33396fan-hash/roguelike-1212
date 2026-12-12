@@ -80,7 +80,7 @@ const ACT_ELITE_POOLS = {
 // curse, and the log says so. The intent banner always shows the truth.
 const BOSS_PHASES = {
   ashen_terminus: { name: 'THE TERMINUS OPENS', summon: 'ticket_ghost',
-    moves: [atk(24),hex('curse',1),atk(13,3),buff(4),atk(34)] },
+    moves: [atk(24),hex('curse',1),atk(13,3),buff(4),atk(32)] },
   black_sun_engine: { name: 'THE BLACK SUN RISES', summon: 'ember_moth',
     moves: [buff(4),atk(25),atk(13,3),hex('weak',2),atk(33)] },
 };

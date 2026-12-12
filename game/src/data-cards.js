@@ -1,7 +1,7 @@
-// ROLE: the 156-card pool of EMBERLINE as one data table — attacks, skills,
+// ROLE: the 160-card pool of EMBERLINE as one data table — attacks, skills,
 // persistent Powers, X-cost finishers, Retain, Combo, Echo and Departure
-// cards (Departure scales with how long the battle has lasted), eight
-// conductor-only cards (four for Ash, four for Mara, offered only to
+// cards (Departure scales with how long the battle has lasted), twelve
+// conductor-only cards (six for Ash, six for Mara, offered only to
 // their conductor), and 3 curses the line can force into your deck. Every
 // card can be played for its cost, or burned in the furnace for +1 energy
 // and +1 Ember. Four archetypes run through the pool: burn, Ember, Thorns
@@ -171,7 +171,7 @@ const CARD_POOL = [
   cardRow('kiln_breath','Kiln Breath',1,'power','uncommon','furnace','Power: at the start of your turn, apply 2 Smolder to ALL foes.',[['power','kiln_breath',2]],'Power: at the start of your turn, apply 3 Smolder to ALL foes.',[['power','kiln_breath',3]]),
   cardRow('terminus_toll','Terminus Toll',2,'attack','uncommon','spike','Deal 11 damage. Gain 30 gold. Exhaust.',[['dmg',11],['gold',30]],'Deal 15 damage. Gain 45 gold. Exhaust.',[['dmg',15],['gold',45]]),
   cardRow('second_departure','Second Departure',2,'skill','rare','train','Draw 3 cards. Next turn, gain 10 Block. Exhaust.',[['draw',3],['nextBlock',10]],'Draw 4 cards. Next turn, gain 14 Block. Exhaust.',[['draw',4],['nextBlock',14]]),
-  // --- gen10 second wave: the 156-card line, same data-row discipline ---
+  // --- second wave: curve fillers, same data-row discipline ---
   cardRow('platform_sprint','Platform Sprint',0,'skill','common','overdrive','Draw 1 card. Gain 1 Ember. Exhaust.',[['draw',1],['ember',1]],'Draw 2 cards. Gain 1 Ember. Exhaust.',[['draw',2],['ember',1]]),
   cardRow('ash_cart','Ash Cart',1,'attack','common','chain','Deal 7 damage. Gain 4 Block.',[['dmg',7],['block',4]],'Deal 10 damage. Gain 6 Block.',[['dmg',10],['block',6]]),
   cardRow('signal_oath','Signal Oath',1,'skill','common','signal','Apply 1 Vulnerable. Gain 6 Block.',[['vuln',1],['block',6]],'Apply 2 Vulnerable. Gain 8 Block.',[['vuln',2],['block',8]]),
@@ -188,24 +188,30 @@ const CARD_POOL = [
   cardRow('iron_timetable','Iron Timetable',2,'skill','rare','clock','Draw 3 cards. Gain 8 Block. Exhaust.',[['draw',3],['block',8]],'Draw 4 cards. Gain 11 Block. Exhaust.',[['draw',4],['block',11]]),
   cardRow('cinder_waltz','Cinder Waltz',1,'attack','uncommon','spark','Deal 5 damage twice. Echo: gain 1 Ember.',[['dmg',5],['dmg',5],['echoEmber',1]],'Deal 7 damage twice. Echo: gain 1 Ember.',[['dmg',7],['dmg',7],['echoEmber',1]]),
   cardRow('last_platform','The Last Platform',3,'attack','rare','signal','Deal 18 damage. Apply 2 Vulnerable. Gain 2 Ember.',[['dmg',18],['vuln',2],['ember',2]],'Deal 24 damage. Apply 3 Vulnerable. Gain 2 Ember.',[['dmg',24],['vuln',3],['ember',2]]),
+  // --- gen14 conductor synergy: each driver's signature chain, priced
+  // so the burn/Echo turn that feeds it is the play you already want ---
+  cardRow('white_heat_rite','White Heat Rite',2,'attack','rare','flame','Ash only. Deal 7 damage for each card you burned this turn. Gain 2 Ember.',[['burnScale',7],['ember',2]],'Ash only. Deal 9 damage for each card you burned this turn. Gain 2 Ember.',[['burnScale',9],['ember',2]],{ only: 'ash' }),
+  cardRow('drivers_bell','Driver\'s Bell',1,'skill','uncommon','whistle','Ash only. Gain 2 Ember. Combo: if you played 2+ cards this turn, draw 1 card.',[['ember',2],['comboDraw',1]],'Ash only. Gain 3 Ember. Combo: if you played 2+ cards this turn, draw 1 card.',[['ember',3],['comboDraw',1]],{ only: 'ash' }),
+  cardRow('postmark','Postmark',1,'skill','uncommon','ticket','Mara only. Gain 5 Thorns. Echo: draw 1 card.',[['thorns',5],['echoDraw',1]],'Mara only. Gain 7 Thorns. Echo: draw 1 card.',[['thorns',7],['echoDraw',1]],{ only: 'mara' }),
+  cardRow('return_receipt','Return Receipt',2,'attack','rare','thorn','Mara only. Deal 9 damage. Echo: gain 6 Thorns and 6 Block.',[['dmg',9],['echoThorns',6],['echoBlock',6]],'Mara only. Deal 13 damage. Echo: gain 8 Thorns and 8 Block.',[['dmg',13],['echoThorns',8],['echoBlock',8]],{ only: 'mara' }),
   cardRow('soot_curse','Soot Curse','✕','curse','curse','smoke','Unplayable. At end of turn, gain 1 Weak. Burn it or suffer it.',[],'Unplayable. At end of turn, gain 1 Weak. Burn it or suffer it.',[]),
   cardRow('cinder_curse','Cinder Curse','✕','curse','curse','flame','Unplayable. At end of turn, lose 3 HP. Burn it or suffer it.',[],'Unplayable. At end of turn, lose 3 HP. Burn it or suffer it.',[]),
   cardRow('rust_curse','Rust Curse','✕','curse','curse','chain','Unplayable. At end of turn, lose 6 gold. Burn it or suffer it.',[],'Unplayable. At end of turn, lose 6 gold. Burn it or suffer it.',[]),
 ];
 const CARD_BY_ID = Object.fromEntries(CARD_POOL.map(c => [c.id, c]));
 const STARTER_DECK = ['coal_shovel','coal_shovel','coal_shovel','coal_shovel','cinder_cut',
-  'iron_plate','iron_plate','iron_plate','iron_plate','quick_shovel','coal_toss','ash_veil'];
-// Two conductors, one shared 156-card pool. Ash starts hot and direct;
+  'iron_plate','iron_plate','cinder_cut','iron_plate','quick_shovel','coal_toss','ash_veil'];
+// Two conductors, one shared 160-card pool. Ash starts hot and direct;
 // Mara of the Night Mail starts leaner, thorned and card-hungry, and her
 // first burn each turn also raises 3 Block — the mail must get through.
 const CONDUCTORS = [
-  { id: 'ash', name: 'Conductor Ash', short: 'ASH', hp: 78,
+  { id: 'ash', name: 'Conductor Ash', short: 'ASH', hp: 82,
     title: 'the last driver of the ember line',
     passive: 'Coal Heart: start each battle with 2 Ember.',
     deck: STARTER_DECK, relic: 'coal_heart', potion: 'fire_potion',
     look: { coat: '#2b4c9b', coatDark: '#1d356e', scarf: '#ff8c2e', cap: '#24407e',
       skin: '#f2c79b', hair: null, bun: false } },
-  { id: 'mara', name: 'Mara of the Night Mail', short: 'MARA', hp: 55,
+  { id: 'mara', name: 'Mara of the Night Mail', short: 'MARA', hp: 52,
     title: 'she carries the letters the ash could not burn',
     passive: 'Night Mail: your first burn each turn also gains 3 Block.',
     deck: ['briar_shovel','hedge_of_rivets',

@@ -19,11 +19,11 @@ trains — and your predecessor, still on duty, punching tickets for it.
 
 ## What's inside
 
-- **2 conductors, 156 cards** — different starting decks, relics and
+- **2 conductors, 160 cards** — different starting decks, relics and
   passives over one shared pool of attacks, skills, persistent Powers
   (trigger every turn or on every burn), X-cost finishers, Retain, Combo,
   Echo and Departure cards (Departure scales with the battle clock),
-  eight conductor-only cards offered only to their conductor, and 3 curses
+  twelve conductor-only cards offered only to their conductor, and 3 curses
   the line forces into your deck; four archetypes (burn, Ember, Thorns,
   draw), every card upgradeable, keywords explained on hover
 - **50 foes** — 38 line-haunters in three act pools, 10 elites and 2 bosses
@@ -52,7 +52,7 @@ trains — and your predecessor, still on duty, punching tickets for it.
   every conductor shares, a **bestiary** of all 50 foes with their intent
   cycles, and a shareable run ledger you can copy at the ending
 - Card, relic and potion art is drawn SVG — one shared skeleton, a motif
-  per item, a per-item accent, so all 156 cards, 66 relics and 30 potions
+  per item, a per-item accent, so all 160 cards, 66 relics and 30 potions
   look different and match the hand-drawn foes and both conductors
 
 ## Play
@@ -62,7 +62,7 @@ no dependencies — plain static files.
 
 ## Structure
 
-- `game/src/data-cards.js` — the 156-card pool and 2 conductors as data
+- `game/src/data-cards.js` — the 160-card pool and 2 conductors as data
 - `game/src/data-foes.js` — the 50 foes, act pools and boss phases
 - `game/src/data-world.js` — 66 relics, 36 events, 30 potions
 - `game/src/story.js` — opening, act interludes, boss confrontations,

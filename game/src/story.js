@@ -17,7 +17,12 @@ const STORY = {
       + 'your life. That choice, fifteen floors of it, is the whole job.\n\n'
       + 'At the end of the line waits the Ashen Terminus, the station '
       + 'that eats trains. Reach it, break it, and dawn can come back. '
-      + 'Fail, and somewhere a conductor who looks like you lights a match.',
+      + 'Fail, and somewhere a conductor who looks like you lights a match.\n\n'
+      + 'Two conductors still answer the bell: Ash, who drives hot and '
+      + 'direct, and Mara of the Night Mail, carrying letters the ash '
+      + 'could not burn. Whoever takes the throttle, the stations will '
+      + 'remember what you did at the last one — a ticket kept, a signal '
+      + 'mended, an ember planted — and answer for it down the line.',
     button: 'Stoke the furnace ▶',
   },
   acts: {
@@ -32,7 +37,12 @@ const STORY = {
         + 'Do not answer when the platform calls yours." Somewhere ahead '
         + 'he is still on duty — the Ashen Conductor, punching tickets '
         + 'for the Terminus now. The Coal Dragon nests in his tender '
-        + 'car, and the Station Master stamps every timetable DEAD.',
+        + 'car, and the Station Master stamps every timetable DEAD.\n\n'
+        + 'His other margin notes read like a firing drill: burn in '
+        + 'chains, let the furnace reach white heat, ring the driver\'s '
+        + 'bell third, answer an echo second, and trust a Departure card '
+        + 'to ripen with the clock. Mara\'s postmarks and return receipts '
+        + 'say the same in her hand: the mail, too, arrives in order.',
       button: 'Into the rust yards ▶',
     },
     3: {
@@ -232,7 +242,7 @@ function chainChoiceFor(eventId) {
   if (!G.run || !G.run.flags) return null;
   return EVENT_CHAINS.find(c => c.event === eventId && G.run.flags[c.flag]) || null;
 }
-// First-battle tutorial: four short beats, shown one at a time over the
+// First-battle tutorial: five short beats, shown one at a time over the
 // fight, skippable, and remembered between runs.
 const TUTORIAL_STEPS = [
   ['READ THE INTENT', 'The badge over each foe shows what it will do '
@@ -244,6 +254,9 @@ const TUTORIAL_STEPS = [
   ['EMBER IS DAMAGE', 'Every point of Ember adds +1 damage to every '
     + 'attack. Burn two cards, then land your biggest attack — the PLAN '
     + 'line prices the chain for you.'],
+  ['CHAINS PAY OUT', 'Burn 2+ cards for a BURN CHAIN, reach 6 Ember for '
+    + 'WHITE HEAT, play Combo cards third, Echo cards second, and let '
+    + 'Departure cards ripen to turn 5 — the banner tells you it landed.'],
   ['END THE TURN', 'When your energy is spent, press END TURN (key E). '
     + 'Block resets each turn, so spend it or lose it. Good luck, conductor.'],
 ];

@@ -1,5 +1,5 @@
 // EMBERLINE — a roguelike deckbuilder aboard the last ember train.
-// 2 conductors, 156 cards, 50 foes, 66 relics, 36 chained events,
+// 2 conductors, 160 cards, 50 foes, 66 relics, 36 chained events,
 // 30 potions, 15 floors, 3 acts, 2 bosses. The ash took the sun a century
 // ago; Ash starts hot with Ember, Mara of the Night Mail is thorned and
 // card-hungry — both climb to break the station that eats trains.

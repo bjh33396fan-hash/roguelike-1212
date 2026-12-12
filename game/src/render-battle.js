@@ -576,10 +576,12 @@ function playerHtml() {
   ].filter(Boolean).join(' · ');
   return '<div class="player-side">'
     + '<div class="player-figures">'
-    + '<div class="furnace' + (c.burnMode ? ' furnace-hungry' : '') + '">'
+    + '<div class="furnace' + (c.burnMode ? ' furnace-hungry' : '')
+    + (c.ember >= 6 ? ' furnace-white' : c.ember >= 3 ? ' furnace-warm' : '') + '">'
     + '<div class="furnace-door">🔥</div><div class="furnace-label">THE FURNACE</div>'
     + '<div class="ember-count">EMBER ' + c.ember + ' 🔥</div>'
-    + '<div class="furnace-note">attacks +' + c.ember + '</div></div>'
+    + '<div class="furnace-note">' + (c.ember >= 6 ? '☀ WHITE HEAT · ' : '')
+    + 'attacks +' + c.ember + '</div></div>'
     + '<div class="conductor' + (G.hurtFlash && Date.now() - G.hurtFlash < 520 ? ' conductor-hit' : '') + '">' + conductorSvg() + '</div>'
     + '</div>'
     + '<div class="foe-name">' + esc(conductorById(r.conductor).name.toUpperCase()) + '</div>'
@@ -688,7 +690,7 @@ function countsStripHtml() {
   return '<div class="counts-strip">' + parts.map(p => '<span><b>' + p[0] + '</b> ' + p[1] + '</span>')
     .join('<span class="counts-dot">·</span>') + '</div>';
 }
-// First battle only: four short beats over the fight, one at a time,
+// First battle only: five short beats over the fight, one at a time,
 // skippable, remembered between runs. Never in staged screenshots.
 function finishTutorial() {
   G.tutorialDone = true;

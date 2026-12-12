@@ -467,7 +467,7 @@ h2, .story-title, .scene-banner, .bestiary-title {
 .relic-big { display: block; width: 92px; }
 .shop-row .relic-big { width: 66px; }
 .reward-screen .relic-big { width: 72px; }
-/* Long card rules shrink a step so 156 cards all fit their faces,
+/* Long card rules shrink a step so 160 cards all fit their faces,
    in hand and in the choice row alike. */
 .card-text-long { font-size: 13.5px; line-height: 1.22; }
 .hand .card-text-long { font-size: 12.5px; }
@@ -645,3 +645,154 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .map-legend { z-index: 5; left: 50%; right: auto; transform: translateX(-50%);
   white-space: nowrap; background: rgba(20,16,40,.72); border-radius: 8px;
   padding: 3px 14px; }
+/* gen13 field study: the brightest covers win the glance — a cream
+   hook ribbon, solid red intent pills, a dawn-lit scene, a smaller
+   log that stops hiding the conductor, and foes stepped forward. */
+#stage { background: linear-gradient(180deg, #4a4a86 0%, #7a5a9e 34%, #c97a5a 62%, #5a3a5e 100%); }
+.train-backdrop { filter: brightness(1.22) saturate(1.18); }
+.battle-scene::after { background:
+  radial-gradient(820px 400px at 50% 92%, rgba(255,170,70,.28), transparent 66%),
+  linear-gradient(180deg, rgba(255,214,160,.14), transparent 30%, transparent 82%, rgba(40,20,50,.22)); }
+.scene-banner { background: linear-gradient(180deg, #fff6dd, #ffe3ae);
+  color: #5a2405; border: 3px solid #b85a1e; border-radius: 999px;
+  padding: 4px 30px 6px; text-shadow: none;
+  box-shadow: 0 6px 22px rgba(60,20,0,.45); }
+.battle-log { width: 216px; top: 104px; font-size: 13.5px; line-height: 1.34;
+  max-height: 116px; overflow: hidden;
+  background: rgba(24,20,52,.78); }
+.intent-attack { background: linear-gradient(180deg, #e83a2a, #b81f14);
+  color: #fff; border-color: #ffd9c9; }
+.intent-defend { background: linear-gradient(180deg, #2a6ae8, #1a4aa8);
+  color: #fff; border-color: #cfe4ff; }
+.intent-buff { background: linear-gradient(180deg, #e8a81e, #b87a08);
+  color: #fff8e6; border-color: #ffe9b0; }
+.intent-weak, .intent-vuln, .intent-curse {
+  background: linear-gradient(180deg, #8a3ae8, #5e1eb8);
+  color: #fff; border-color: #e4cfff; }
+.foe-art { transform: scale(1.07); transform-origin: 50% 100%; }
+.conductor { filter: drop-shadow(0 12px 18px rgba(0,0,0,.45)) saturate(1.22) brightness(1.08); }
+.floater-crit { -webkit-text-stroke: 2px rgba(90,30,4,.75);
+  text-shadow: 0 4px 0 rgba(90,30,4,.8), 0 10px 26px rgba(0,0,0,.85); }
+.hand .card { margin: 0 -8px; }
+.counts-strip { background: linear-gradient(180deg, #2e2450, #1e1838);
+  color: #ffe9c4; }
+/* gen14 big moments: the signature chains land as a cream pill banner
+   across the scene, and the furnace visibly heats with Ember. */
+.floater-moment { font-size: 44px; letter-spacing: 1px; color: #5a2405;
+  background: linear-gradient(180deg, #fff6dd, #ffd76a);
+  border: 4px solid #b85a1e; border-radius: 999px; padding: 4px 34px 8px;
+  text-shadow: none; box-shadow: 0 10px 34px rgba(60,20,0,.55),
+  0 0 44px rgba(255,150,40,.75); animation: moment-pop 1.6s ease-out forwards; }
+@keyframes moment-pop { 0% { opacity: 0; margin-top: 26px; scale: .7; }
+  16% { opacity: 1; scale: 1.08; } 26% { scale: 1; }
+  82% { opacity: 1; } 100% { opacity: 0; margin-top: -30px; } }
+.furnace-warm { filter: drop-shadow(0 0 26px rgba(255,140,40,.85)); }
+.furnace-warm .furnace-door { transform: scale(1.14); }
+.furnace-white { filter: drop-shadow(0 0 44px rgba(255,210,110,1)); }
+.furnace-white .furnace-door { transform: scale(1.3); }
+.furnace-white .ember-count { color: #fff3d6; font-size: 30px;
+  text-shadow: 0 0 18px rgba(255,180,60,.95), 0 2px 0 #7a2d08; }
+.furnace-door { transition: transform .35s ease; }
+.floater-moment.floater-static { animation: none; opacity: 1; }
+/* gen15 cover detail pass: dawn brighter toward the brightest covers,
+   every label a step larger, and nothing clipped or hidden — intent
+   pills clear the banner, name plates sit on dark pills over the
+   rails, the log stops covering the furnace, card rules fit. */
+#stage { background: linear-gradient(180deg, #5c5ca6 0%, #8f6db2 32%, #dd925f 60%, #714a6e 100%); }
+.topbar { background: linear-gradient(180deg, rgba(38,42,88,.94), rgba(38,42,88,.8)); }
+.train-backdrop { filter: brightness(1.34) saturate(1.22); }
+.battle-controls { background: linear-gradient(180deg, transparent, rgba(74,52,96,.88) 30%); }
+.scene-banner { font-size: 37px; padding: 5px 34px 7px; border-width: 4px; }
+.plan-line { top: 56px; font-size: 27px; padding: 7px 28px; }
+.floater-moment { font-size: 50px; padding: 5px 38px 9px; }
+.floater-crit, .floater-big { font-size: 76px; }
+.floater { font-size: 40px; }
+.intent { z-index: 9; padding: 8px 22px; margin-bottom: -16px; }
+.intent-icon { font-size: 32px; } .intent-big { font-size: 48px; }
+.intent-text { font-size: 21px; }
+.foe-row { bottom: 0; }
+.foe-art { transform: scale(1.1); }
+.foe-name { display: inline-block; font-size: 26px; color: #fff6dd;
+  background: rgba(24,18,48,.82); border: 2px solid rgba(255,190,100,.55);
+  border-radius: 999px; padding: 1px 16px 3px; margin-top: -6px;
+  position: relative; z-index: 5; text-shadow: none; }
+.status-line { display: inline-block; font-size: 20px; color: #ffe9c4;
+  background: rgba(24,18,48,.78); border-radius: 999px; padding: 0 14px 2px;
+  margin-top: 3px; text-shadow: none; }
+.hp-bar { width: 264px; height: 33px; }
+.hp-bar span { font-size: 21px; line-height: 30px; }
+.battle-log { width: 202px; top: 116px; font-size: 13px; line-height: 1.32;
+  max-height: 86px; background: rgba(24,20,52,.72); }
+.player-figures { transform: scale(1.06); transform-origin: 0 100%; }
+.furnace-label { font-size: 17px; } .ember-count { font-size: 34px; }
+.furnace-note { font-size: 17px; }
+.hand .card { height: 224px; padding-top: 20px; }
+.hand .card-art { height: 50px; }
+.hand .card-name { font-size: 20px; min-height: 36px; }
+.hand .card-text { font-size: 17px; line-height: 1.22; }
+.hand .card-text-long { font-size: 15px; }
+.card-cost { z-index: 6; }
+.card-burn-tag { z-index: 6; font-size: 17px; }
+.counts-strip { height: 38px; font-size: 19px; letter-spacing: 1.4px;
+  background: linear-gradient(180deg, #453468, #2c2148); }
+.counts-strip b { font-size: 25px; }
+.map-head h2 { font-size: 42px; }
+.map-head p { font-size: 20px; }
+.map-board { height: 558px; background:
+  radial-gradient(860px 520px at 50% 0%, rgba(255,150,70,.42), transparent 62%),
+  radial-gradient(700px 420px at 88% 100%, rgba(255,120,50,.28), transparent 60%),
+  linear-gradient(180deg, rgba(92,102,168,.88), rgba(74,72,138,.88)); }
+.map-node { width: 41px; height: 41px; font-size: 22px; }
+.map-node small { font-size: 15px; }
+.node-boss { width: 74px; height: 74px; font-size: 42px; }
+.map-sign { font-size: 18px; }
+.map-legend { font-size: 17.5px; }
+.reward-screen h2 { font-size: 44px; }
+.reward-screen .panel-sub { font-size: 23px; }
+.reward-screen .relic-choice { font-size: 25px; padding: 8px 22px; }
+.reward-screen .relic-choice small { font-size: 20px; }
+.reward-screen .relic-big { width: 60px; }
+.reward-screen .card-choices .card { width: 202px; height: 244px; padding-top: 20px; }
+.reward-screen .card-choices .card-art { height: 46px; }
+.reward-screen .card-choices .card-name { font-size: 26px; min-height: 34px; }
+.reward-screen .card-choices .card-text { font-size: 18px; line-height: 1.22; }
+.reward-screen .card-choices .card-text-long { font-size: 16.5px; }
+.reward-screen .panel-note { font-size: 19px; margin-top: 8px; }
+.panel-screen { background:
+  radial-gradient(900px 480px at 50% -6%, rgba(255,160,70,.4), transparent 62%),
+  radial-gradient(760px 420px at 92% 108%, rgba(232,79,138,.2), transparent 60%); }
+/* gen15 fit pass: intents over the banner, reward fits above the
+   counts strip, log clear of the furnace, dawn one step brighter. */
+#stage { background: linear-gradient(180deg, #6d6db8 0%, #a37fc0 32%, #e8a26c 60%, #7f587c 100%); }
+.train-backdrop { filter: brightness(1.42) saturate(1.24); }
+.foe-row { z-index: 8; }
+.battle-log { width: 192px; top: 112px; font-size: 12.5px; max-height: 72px; }
+.hand { padding-bottom: 10px; }
+.hand .card { height: 216px; }
+.map-board { background:
+  radial-gradient(860px 520px at 50% 0%, rgba(255,160,80,.46), transparent 62%),
+  linear-gradient(180deg, rgba(116,124,192,.9), rgba(96,92,160,.9)); }
+.sign-act3 { top: 22px; }
+.map-legend { bottom: 4px; font-size: 16.5px; }
+.reward-screen { padding-top: 2px; }
+.reward-screen h2 { font-size: 40px; }
+.reward-screen .panel-sub { margin: 4px 0 0; }
+.reward-screen h3 { margin: 4px 0 2px; font-size: 21px; }
+.reward-screen .choice-row { margin: 4px 0; }
+.reward-screen .relic-big { width: 48px; }
+.reward-screen .card-choices .card { height: 232px; }
+.reward-screen .panel-note { margin-top: 4px; }
+.reward-screen .panel-actions { margin-top: 4px; }
+.reward-screen .ghost-button, .reward-screen .big-button { padding-top: 10px; padding-bottom: 10px; }
+/* gen15 fit pass 2: banner and PLAN step left so the big intent
+   pills never cover their words; lower stage lifts toward dawn. */
+.scene-banner { left: 41%; font-size: 34px; }
+.plan-line { left: 36%; font-size: 25px; }
+.intent { padding: 6px 16px; transform: translateY(20px); }
+.intent-big { font-size: 44px; } .intent-text { font-size: 17px; }
+.intent-icon { font-size: 28px; }
+.battle-log { top: 104px; max-height: 62px; }
+.battle-controls { background: linear-gradient(180deg, transparent, rgba(122,84,112,.9) 28%); }
+.battle-scene::after { background:
+  radial-gradient(860px 420px at 50% 94%, rgba(255,190,100,.34), transparent 66%),
+  linear-gradient(180deg, rgba(255,226,180,.18), transparent 32%, transparent 84%, rgba(60,34,64,.18)); }

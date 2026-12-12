@@ -342,6 +342,7 @@ function applyFxList(fx, targetFoe) {
     else if (kind === 'echoEmber') { if (c.cardsPlayed >= 1) { c.ember += n; addFloater(20, 52, '+' + n + ' EMBER 🔥', 'floater-ember'); } }
     else if (kind === 'echoDraw') { if (c.cardsPlayed >= 1) { echoFx(); drawCards(n); } }
     else if (kind === 'echoThorns') { if (c.cardsPlayed >= 1) { echoFx(); c.thorns += n; addFloater(20, 46, '+' + n + ' THORNS', 'floater-buff'); } }
+    else if (kind === 'echoBlock') { if (c.cardsPlayed >= 1) { const gain = n + c.dex; c.block += gain; addFloater(20, 42, '+' + gain + ' BLOCK', 'floater-block'); SFX.block(); } }
     else if (kind === 'emberGateVuln') { if (c.ember >= n && targetFoe && targetFoe.hp > 0) targetFoe.vuln += extra + (hasRelic('signalmans_oath') ? 1 : 0); }
     else if (kind === 'xDmg') { for (let i = 0; i < c.lastX; i++) if (targetFoe && targetFoe.hp > 0) dealDamageToFoe(targetFoe, n); }
     else if (kind === 'xDmgAll') { for (let i = 0; i < c.lastX; i++) livingFoes().slice().forEach(f => dealDamageToFoe(f, n)); }
@@ -360,10 +361,11 @@ function applyFxList(fx, targetFoe) {
     else if (kind === 'thornsStrike') { if (targetFoe && targetFoe.hp > 0) dealDamageToFoe(targetFoe, c.thorns * n - c.str - c.ember); }
     else if (kind === 'handStrike') { if (targetFoe && targetFoe.hp > 0) dealDamageToFoe(targetFoe, c.hand.length * n - c.str - c.ember); }
     else if (kind === 'nextBlock') { c.nextBlock += n; addFloater(20, 42, 'NEXT TURN +' + n + ' BLOCK', 'floater-block'); }
-    // Departure: the timetable pays out by the turn, capped at five.
-    else if (kind === 'turnStrike') { if (targetFoe && targetFoe.hp > 0) dealDamageToFoe(targetFoe, Math.min(c.turn, 5) * n - c.str - c.ember); }
-    else if (kind === 'turnBlock') { const gain = Math.min(c.turn, 5) * n + c.dex; c.block += gain; addFloater(20, 42, '+' + gain + ' BLOCK', 'floater-block'); SFX.block(); }
-    else if (kind === 'turnStrikeAll') { const base = Math.min(c.turn, 5) * n - c.str - c.ember; livingFoes().slice().forEach(f => dealDamageToFoe(f, base)); }
+    // Departure: the timetable pays out by the turn, capped at five —
+    // from turn 3 the payout is announced as the moment it is.
+    else if (kind === 'turnStrike') { if (targetFoe && targetFoe.hp > 0) { departureFx(); dealDamageToFoe(targetFoe, Math.min(c.turn, 5) * n - c.str - c.ember); } }
+    else if (kind === 'turnBlock') { departureFx(); const gain = Math.min(c.turn, 5) * n + c.dex; c.block += gain; addFloater(20, 42, '+' + gain + ' BLOCK', 'floater-block'); SFX.block(); }
+    else if (kind === 'turnStrikeAll') { departureFx(); const base = Math.min(c.turn, 5) * n - c.str - c.ember; livingFoes().slice().forEach(f => dealDamageToFoe(f, base)); }
     else if (kind === 'curseAdd') {
       c.discard.push(makeCardInstance(n));
       battleLog(CARD_BY_ID[n].name + ' settles into your discard pile.');
@@ -373,13 +375,20 @@ function applyFxList(fx, targetFoe) {
 // Archetype chains announce themselves: a Combo landing, a burn chain
 // climbing, white heat reached — the log and a floater say the deck did it.
 function comboFx() {
-  addFloater(50, 30, 'COMBO ×' + (G.combat.cardsPlayed + 1) + '!', 'floater-crit');
+  addFloater(50, 31, '🔥 COMBO ×' + (G.combat.cardsPlayed + 1) + '!', 'floater-moment');
   battleLog('Combo! The timetable clicks into place.');
   SFX.combo();
 }
 function echoFx() {
-  addFloater(50, 30, 'ECHO!', 'floater-crit');
+  addFloater(50, 31, '🔔 ECHO!', 'floater-moment');
   battleLog('Echo! The second bell answers the first.');
+  SFX.combo();
+}
+function departureFx() {
+  const turn = Math.min(G.combat.turn, 5);
+  if (turn < 3) return;
+  addFloater(50, 31, '🚂 DEPARTURE ×' + turn + '!', 'floater-moment');
+  battleLog('Departure ×' + turn + ' — the timetable pays out.');
   SFX.combo();
 }
 function healPlayer(n) {
@@ -473,13 +482,15 @@ function burnHandCard(handIndex, byEffect) {
   addFloater(20, 55, 'BURNED! +' + gained + ' ENERGY 🔥', 'floater-ember');
   battleLog(cardName(inst) + ' feeds the fire: +' + gained + ' energy, +1 Ember.');
   if (c.burnsThisTurn >= 2) {
-    addFloater(FURNACE_X + 8, 46, 'BURN CHAIN ×' + c.burnsThisTurn + '!', 'floater-crit');
+    addFloater(50, 31, '🔥 BURN CHAIN ×' + c.burnsThisTurn + '!', 'floater-moment');
     battleLog('Burn chain ×' + c.burnsThisTurn + ' — the furnace roars.');
+    SFX.combo();
   }
   if (c.ember >= 6 && !c.whiteHeatShown) {
     c.whiteHeatShown = true;
-    addFloater(20, 44, 'WHITE HEAT!', 'floater-crit');
+    addFloater(50, 31, '☀ WHITE HEAT — EMBER ' + c.ember + '!', 'floater-moment');
     battleLog('White heat: every attack carries +' + c.ember + ' Ember.');
+    SFX.combo();
   }
   triggerBurnPowers();
   if (hasRelic('stokers_glove')) drawCards(1);

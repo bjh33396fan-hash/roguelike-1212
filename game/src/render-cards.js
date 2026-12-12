@@ -1,6 +1,6 @@
 // ROLE: card faces and shared chrome for EMBERLINE — paper cards with a cost
 // gem, rarity frame, a parametric SVG art medallion (one shared skeleton,
-// a data row per motif, a per-card accent so no two of the 156 cards look
+// a data row per motif, a per-card accent so no two of the 160 cards look
 // alike) and rules text readable at a glance, drawn SVG icons for all
 // 66 relics and 30 potions from the same skeleton, plus the top bar
 // (HP, gold, deck, relics, potions) on every screen.
