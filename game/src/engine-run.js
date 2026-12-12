@@ -50,8 +50,10 @@ function newRun(seed, ascension, conductorId) {
     // the ending all foreshadow the same ending.
     bossId: rng() < 0.5 ? 'ashen_terminus' : 'black_sun_engine',
     flags: {}, seenEvents: [], actsSeen: { 1: true },
-    stats: { burns: 0, cardsPlayed: 0, foesSlain: 0, goldEarned: 0, startedAt: Date.now() },
-    deathCause: '',
+    stats: { burns: 0, cardsPlayed: 0, foesSlain: 0, goldEarned: 0,
+      dmgDealt: 0, biggestHit: 0, dmgTaken: 0, elitesSlain: 0,
+      potionsDrunk: 0, turnsTaken: 0, startedAt: Date.now() },
+    deathCause: '', daily: false, recorded: false,
   };
   G.combat = null; G.reward = null; G.shop = null; G.event = null;
   G.eventResult = null; G.treasure = null; G.restDone = false; G.restNote = '';
@@ -129,7 +131,7 @@ function enterNode(node) {
   }
   if (act > 1 && !G.run.actsSeen[act]) {
     G.run.actsSeen[act] = true;
-    G.storyCard = STORY.acts[act];
+    G.storyCard = storyAct(act);
     G.pendingNode = node;
     G.screen = 'story';
     render();
@@ -167,25 +169,77 @@ function rollEncounter() {
   for (let i = 0; i < count; i++) ids.push(pick(pool));
   return ids;
 }
+// With 320 cards the staples would drown: core archetype cards weigh
+// quadruple in every reward and shop roll, so builds still find their spine.
+const CORE_CARDS = new Set([
+  'furnace_blast', 'kindling', 'feed_the_boiler', 'second_furnace',
+  'furnace_choir', 'ash_ledger', 'ember_siphon', 'white_heat',
+  'heartfire_lance', 'burning_heart', 'barbed_coupling', 'thorn_lash',
+  'briar_boiler', 'iron_garden', 'widows_garden', 'timetable_thief',
+  'express_post', 'shuffled_signal', 'conductors_promise', 'iron_lungs',
+  'perpetual_stoker', 'last_coal', 'second_match', 'night_mail',
+]);
+function weightedCardPick(pool) {
+  let total = 0;
+  for (const c of pool) total += CORE_CARDS.has(c.id) ? 4 : 1;
+  let roll = rng() * total;
+  for (const c of pool) { roll -= CORE_CARDS.has(c.id) ? 4 : 1; if (roll <= 0) return c; }
+  return pool[pool.length - 1];
+}
 function rollCardChoices(count, rareBoost) {
   const out = []; const seen = new Set();
   while (out.length < count) {
     const roll = rng();
     const rarity = roll < 0.07 + (rareBoost || 0) ? 'rare' : roll < 0.42 ? 'uncommon' : 'common';
     // Conductor-only cards are offered only to their conductor.
-    const card = pick(CARD_POOL.filter(c => c.rarity === rarity
+    const card = weightedCardPick(CARD_POOL.filter(c => c.rarity === rarity
       && (!c.only || c.only === G.run.conductor)));
     if (seen.has(card.id)) continue;
     seen.add(card.id); out.push(card.id);
   }
   return out;
 }
+// With 132 relics the staples would drown: core relics weigh triple in
+// every shop, elite, event and treasure roll, like the core cards do.
+const CORE_RELICS = new Set([
+  'brass_key', 'iron_lantern', 'coal_heart', 'stokers_glove', 'signal_bell',
+  'furnace_tooth', 'quiet_coal', 'iron_umbrella', 'merchant_seal',
+  'last_match', 'ash_ward', 'thorn_crown', 'glass_conductor',
+  'widows_veil', 'ember_astrolabe', 'signalmans_oath', 'cinder_locket',
+  'dawn_bell', 'signal_crown', 'phoenix_feather',
+]);
 function rollRelicChoices(count, source) {
   const owned = new Set(G.run.relics);
-  const pool = RELIC_POOL.filter(r => !owned.has(r.id)
+  let pool = RELIC_POOL.filter(r => !owned.has(r.id)
     && (!source || r.source === 'any' || r.source === source));
-  const fallback = RELIC_POOL.filter(r => !owned.has(r.id));
-  return shuffled(pool.length >= count ? pool : fallback).slice(0, count).map(r => r.id);
+  if (pool.length < count) pool = RELIC_POOL.filter(r => !owned.has(r.id));
+  const out = [];
+  while (out.length < count && pool.length) {
+    let total = 0;
+    for (const r of pool) total += CORE_RELICS.has(r.id) ? 3 : 1;
+    let roll = rng() * total;
+    let idx = pool.length - 1;
+    for (let i = 0; i < pool.length; i++) {
+      roll -= CORE_RELICS.has(pool[i].id) ? 3 : 1;
+      if (roll <= 0) { idx = i; break; }
+    }
+    out.push(pool.splice(idx, 1)[0].id);
+  }
+  return out;
+}
+// With 60 potions the staples would drown: core potions weigh triple in
+// every battle drop, shop shelf and station gift, like the core cards.
+const CORE_POTIONS = new Set([
+  'fire_potion', 'block_potion', 'energy_potion', 'heal_potion',
+  'str_potion', 'dex_potion', 'draw_potion', 'ember_potion',
+  'thorn_potion', 'blast_potion', 'coffee_potion', 'phoenix_ash',
+]);
+function weightedPotionPick() {
+  let total = 0;
+  for (const p of POTION_POOL) total += CORE_POTIONS.has(p.id) ? 3 : 1;
+  let roll = rng() * total;
+  for (const p of POTION_POOL) { roll -= CORE_POTIONS.has(p.id) ? 3 : 1; if (roll <= 0) return p; }
+  return POTION_POOL[POTION_POOL.length - 1];
 }
 function gainRelic(id) {
   if (!id || G.run.relics.includes(id)) return;
@@ -193,6 +247,8 @@ function gainRelic(id) {
   if (id === 'rivet_charm') { G.run.maxHp += 12; G.run.hp += 12; }
   if (id === 'engineers_heart') { G.run.maxHp += 20; G.run.hp = Math.min(G.run.maxHp, G.run.hp + 20); }
   if (id === 'ember_flask') G.run.potionSlots += 1;
+  const fx = RELIC_BY_ID[id] && RELIC_BY_ID[id].fx;
+  if (fx && fx[0] === 'gain') applyRelicFx(fx[1], fx[2]);
   SFX.coin();
 }
 function makeRewards(kind) {
@@ -200,6 +256,7 @@ function makeRewards(kind) {
   if (kind === 'boss') {
     // Beating the line unlocks the next Ascension rung for good.
     G.run.ascensionUnlockedNow = unlockAscension((G.run.ascension || 0) + 1);
+    recordCareer(true);
     G.screen = 'victory'; clearSave(); SFX.win(); return;
   }
   let gold = kind === 'elite' ? 45 + rngInt(30) : 18 + rngInt(18);
@@ -208,7 +265,7 @@ function makeRewards(kind) {
   if (kind === 'elite' && hasRelic('furnace_ledger')) gold += 25;
   if (kind === 'elite' && hasRelic('soot_ledger')) gold += 40;
   const potionDropped = rng() < 0.4;
-  const potion = potionDropped && G.run.potions.length < G.run.potionSlots ? pick(POTION_POOL).id : null;
+  const potion = potionDropped && G.run.potions.length < G.run.potionSlots ? weightedPotionPick().id : null;
   if (potion) G.run.potions.push(potion);
   const relicChoices = kind === 'elite' ? rollRelicChoices(hasRelic('boiler_crown') ? 2 : 1, 'elite') : [];
   let relicGold = 0;
@@ -225,13 +282,13 @@ function makeRewards(kind) {
   G.screen = 'reward';
 }
 function takeRewardCard(cardId) {
-  if (G.reward.pickedCard) return;
+  if (!G.reward || G.reward.pickedCard) return;
   G.reward.pickedCard = true;
   if (cardId) { G.run.deck.push(makeCardInstance(cardId)); SFX.card(); }
   render();
 }
 function takeRewardRelic(relicId) {
-  if (G.reward.pickedRelic) return;
+  if (!G.reward || G.reward.pickedRelic) return;
   G.reward.pickedRelic = true;
   gainRelic(relicId);
   render();
@@ -242,7 +299,7 @@ function rollShop() {
   return {
     cards: rollCardChoices(5, 0.05).map(id => ({ id, price: price(CARD_BY_ID[id].rarity === 'rare' ? 150 : CARD_BY_ID[id].rarity === 'uncommon' ? 90 : 55), sold: false })),
     relics: rollRelicChoices(2, 'shop').map(id => ({ id, price: price(160), sold: false })),
-    potions: [pick(POTION_POOL).id, pick(POTION_POOL).id].map(id => ({ id, price: price(50), sold: false })),
+    potions: [weightedPotionPick().id, weightedPotionPick().id].map(id => ({ id, price: price(50), sold: false })),
     removePrice: hasRelic('coal_scrip') ? 0
       : hasRelic('merchants_ledger') ? Math.round(price(75) / 2) : price(75),
     removed: false,
@@ -284,7 +341,7 @@ function applyEventFx(fx) {
     }
     else if (kind === 'potion') {
       if (G.run.potions.length < G.run.potionSlots) {
-        const p = pick(POTION_POOL); G.run.potions.push(p.id);
+        const p = weightedPotionPick(); G.run.potions.push(p.id);
         notes.push('Potion gained: ' + p.name + '.');
       } else notes.push('Potion slots full — the potion was left behind.');
     }
@@ -319,6 +376,7 @@ function restHealAmount() {
     + (hasRelic('sun_compass') ? 10 : 0);
 }
 function restHeal() {
+  if (G.restDone) return; // one rest, one choice
   const before = G.run.hp;
   G.run.hp = Math.min(G.run.maxHp, G.run.hp + restHealAmount());
   G.restNote = 'Healed ' + (G.run.hp - before) + ' HP.';
@@ -329,6 +387,7 @@ function restHeal() {
   G.restDone = true; SFX.heal(); render();
 }
 function restUpgrade(cardUid) {
+  if (G.restDone) return;
   const card = G.run.deck.find(c => c.uid === cardUid);
   if (card && !card.up) { card.up = true; G.restNote = 'Forged: ' + cardName(card) + '.'; }
   G.restDone = true; SFX.card(); render();
@@ -360,11 +419,78 @@ function loadSave() {
 function clearSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nothing to clear */ }
 }
+// ---- career ledger -------------------------------------------------------
+// Every finished run is written into a permanent career record exactly
+// once (the run carries its own `recorded` flag, so re-rendering the
+// ending or reloading can never double-count it): runs, wins, best
+// floor, lifetime burns and foes, and today's daily result.
+const CAREER_KEY = 'emberline-career-v1';
+function loadCareer() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null');
+    if (c && typeof c.runs === 'number') return c;
+  } catch (e) { /* fresh career */ }
+  return { runs: 0, wins: 0, bestFloor: 0, burns: 0, foes: 0,
+    dailyDate: 0, dailyBest: 0, dailyWon: false };
+}
+function recordCareer(won) {
+  const r = G.run;
+  if (!r || r.recorded || G.shotMode) return;
+  r.recorded = true;
+  const c = loadCareer();
+  c.runs += 1;
+  if (won) c.wins += 1;
+  c.bestFloor = Math.max(c.bestFloor, r.floor || 0);
+  c.burns += (r.stats && r.stats.burns) || 0;
+  c.foes += (r.stats && r.stats.foesSlain) || 0;
+  if (r.daily) {
+    const today = dailySeed();
+    if (c.dailyDate !== today) { c.dailyDate = today; c.dailyBest = 0; c.dailyWon = false; }
+    c.dailyBest = Math.max(c.dailyBest, r.floor || 0);
+    if (won) c.dailyWon = true;
+  }
+  try { localStorage.setItem(CAREER_KEY, JSON.stringify(c)); } catch (e) { /* no storage */ }
+  r.careerAfter = c;
+}
+function abandonSavedRun() { clearSave(); SFX.click(); render(); }
 function continueRun() {
   const data = loadSave();
   if (!data) return;
   G.run = data.run;
+  // Sanitize whatever the save claims: an old, edited or corrupt save
+  // must never crash the train — unknown ids are dropped, numbers are
+  // clamped back onto the line.
+  const r = G.run;
+  r.deck = (Array.isArray(r.deck) ? r.deck : []).filter(c => c && CARD_BY_ID[c.id]);
+  if (!r.deck.length) r.deck = STARTER_DECK.map(id => makeCardInstance(id));
+  r.relics = [...new Set((Array.isArray(r.relics) ? r.relics : [])
+    .filter(id => RELIC_BY_ID[id]))];
+  r.potions = (Array.isArray(r.potions) ? r.potions : [])
+    .filter(id => POTION_BY_ID[id]);
+  r.potionSlots = Math.max(1, Math.min(9, r.potionSlots || 3));
+  r.potions = r.potions.slice(0, r.potionSlots);
+  r.maxHp = Math.max(1, r.maxHp || 75);
+  r.hp = Math.max(1, Math.min(r.maxHp, r.hp || r.maxHp));
+  r.gold = Math.max(0, r.gold || 0);
+  if (!FOE_BY_ID[r.bossId] || FOE_BY_ID[r.bossId].tier !== 'boss') {
+    r.bossId = 'ashen_terminus';
+  }
+  if (!Array.isArray(r.visited)) r.visited = [];
+  if (!r.actsSeen) r.actsSeen = { 1: true };
+  if (r.pos && !(r.map[r.pos.floor - 1] && r.map[r.pos.floor - 1][r.pos.col])) {
+    r.pos = null; r.floor = 1;
+  }
+  r.floor = Math.max(1, Math.min(MAP_FLOORS, r.floor || 1));
+  r.act = r.floor <= 5 ? 1 : r.floor <= 10 ? 2 : 3;
   if (!G.run.conductor) G.run.conductor = 'ash'; // saves from before Mara
+  // Saves from before the full ledger: backfill every stat the ending
+  // screen reads, so an old train still settles honestly.
+  G.run.stats = Object.assign({ burns: 0, cardsPlayed: 0, foesSlain: 0,
+    goldEarned: 0, dmgDealt: 0, biggestHit: 0, dmgTaken: 0,
+    elitesSlain: 0, potionsDrunk: 0, turnsTaken: 0,
+    startedAt: Date.now() }, G.run.stats || {});
+  if (!G.run.flags) G.run.flags = {};
+  if (!G.run.seenEvents) G.run.seenEvents = [];
   G.combat = null; G.reward = null; G.shop = null; G.event = null;
   G.eventResult = null; G.treasure = null; G.storyCard = null; G.pendingNode = null;
   G.showDeck = false; G.pileView = null; G.menuOpen = false;

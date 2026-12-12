@@ -2,15 +2,20 @@
 // pre-dawn backdrop (locomotive, lit carriages, rails, moon, ash mesas
 // rimmed with first light), big foes drawn from one shared skeleton with
 // a per-foe look table (body shape, wings, headgear, face, weapon,
-// furnace core) and intent banners over their heads, the big conductor
+// furnace core, seeded skin texture, dorsal spikes, glowing eyes,
+// elite brass halos and boss sun-discs with capes and pauldrons)
+// and intent banners over their heads, the big conductor
 // with raised shovel and lit lantern beside the furnace,
 // a fanned hand, the energy orb, draw/discard piles, the BURN toggle that
 // feeds the fire, a PLAN line that prices the burn chain, the hit layer
-// (arcs, bursts, sparks, a card flying into the furnace, foes flashing
-// white as blows land) and a counts strip along the bottom edge.
+// (arcs, bursts, sparks, a card trailing embers into the furnace, foes
+// flashing white and deforming as blows land, shattering into ash when
+// they die), graded chain banners (×2 pill, ×3 gilded, ×5 sunburst),
+// white-heat glow washing the whole scene at high Ember, a boss phase
+// transformation banner, and a counts strip along the bottom edge.
 'use strict';
 // One look row per foe art: the skeleton below reads these parameters, so
-// 50 foes get their silhouettes from shared parts, not 50 drawing routines.
+// 100 foes get their silhouettes from shared parts, not 100 drawing routines.
 const FOE_LOOKS = {
   rat:      { body: 'beast', ears: 'round', face: 'snout', tail: 'rat', claws: true },
   imp:      { body: 'round', ears: 'horn', face: 'grin', wings: 'bat', weapon: 'trident' },
@@ -64,6 +69,57 @@ const FOE_LOOKS = {
   engineghost:{ body: 'ghost', face: 'visor', gear: 'stack', core: true, cracks: true },
   baron:    { body: 'wide', gear: 'helmet', face: 'grin', weapon: 'club', shield: true, core: true },
   signalmother:{ body: 'tall', gear: 'antenna', face: 'round', weapon: 'signal', wings: 'moth', fuzz: true },
+  // Gen19 doubling: fifty more silhouettes from the same parts bin.
+  mole:     { body: 'beast', ears: 'round', face: 'snout', claws: true, fuzz: true },
+  snail:    { body: 'round', gear: 'shell', face: 'round', fuzz: true },
+  sparrow:  { body: 'round', face: 'beak', wings: 'feather', tail: 'rat' },
+  beetle:   { body: 'wide', gear: 'shell', face: 'mask', legs: 'spider', claws: true },
+  eel:      { body: 'serpent', face: 'grin', core: true, tongue: true },
+  coalcrab: { body: 'wide', face: 'grin', gear: 'shell', claws: true, core: true },
+  fox:      { body: 'beast', ears: 'point', face: 'snout', tail: 'rat', collar: true },
+  ticketmole:{ body: 'beast', face: 'snout', weapon: 'ticket', claws: true },
+  newt:     { body: 'beast', face: 'round', core: true, tail: 'rat' },
+  weasel:   { body: 'beast', ears: 'round', face: 'grin', tail: 'rat' },
+  gecko:    { body: 'beast', face: 'round', tail: 'rat', claws: true },
+  cat:      { body: 'beast', ears: 'point', face: 'grin', tail: 'rat', collar: true },
+  hen:      { body: 'round', gear: 'crest', face: 'beak', wings: 'feather', fuzz: true },
+  pup:      { body: 'beast', ears: 'round', face: 'snout', collar: true },
+  frog:     { body: 'wide', face: 'round', gear: 'cap', claws: true },
+  spider:   { body: 'round', face: 'mask', legs: 'spider', core: true },
+  jackal:   { body: 'beast', ears: 'point', face: 'snout', claws: true, collar: true },
+  mirrormoth:{ body: 'round', gear: 'antenna', face: 'mask', wings: 'glass' },
+  ape:      { body: 'wide', ears: 'round', face: 'grin', arms: 'rock' },
+  signalserpent:{ body: 'serpent', gear: 'hood', face: 'mask', tongue: true, core: true },
+  hare:     { body: 'round', ears: 'point', face: 'round', fuzz: true, claws: true },
+  tortoise: { body: 'wide', gear: 'shell', face: 'round', arms: 'rock' },
+  wolf:     { body: 'beast', ears: 'point', face: 'snout', tail: 'rat', claws: true },
+  ticketwraith:{ body: 'ghost', face: 'hollow', weapon: 'ticket', scarf: true },
+  owl:      { body: 'round', ears: 'horn', face: 'round', wings: 'feather' },
+  rhino:    { body: 'wide', ears: 'horn', face: 'snout', arms: 'rock', cracks: true },
+  lynx:     { body: 'beast', ears: 'point', face: 'grin', claws: true, fuzz: true },
+  priest:   { body: 'tall', gear: 'witchhat', face: 'mask', weapon: 'staff', scarf: true },
+  boar:     { body: 'beast', ears: 'point', face: 'snout', claws: true, cracks: true },
+  ferryman: { body: 'tall', gear: 'hood', face: 'hollow', weapon: 'staff', lantern: true },
+  cultist:  { body: 'tall', gear: 'sun', face: 'hollow', weapon: 'staff', core: true },
+  terminushound:{ body: 'beast', ears: 'horn', face: 'visor', core: true, collar: true, claws: true },
+  colossus: { body: 'wide', face: 'mask', arms: 'rock', cracks: true, core: true },
+  reaper:   { body: 'ghost', gear: 'hood', face: 'hollow', weapon: 'sword' },
+  hydra:    { body: 'serpent', gear: 'crest', face: 'snout', tongue: true, core: true },
+  saint:    { body: 'tall', gear: 'sun', face: 'mask', weapon: 'signal', scarf: true },
+  angel:    { body: 'tall', face: 'round', wings: 'feather', core: true, weapon: 'sword' },
+  leviathan:{ body: 'serpent', face: 'visor', core: true, cracks: true, tongue: true },
+  nightconductor:{ body: 'tall', gear: 'cap', face: 'visor', weapon: 'lantern', scarf: true, core: true },
+  djinn:    { body: 'ghost', ears: 'horn', face: 'grin', core: true, fuzz: true },
+  seraph:   { body: 'tall', face: 'hollow', wings: 'glass', core: true },
+  titan:    { body: 'wide', gear: 'stack', face: 'visor', arms: 'rock', core: true, cracks: true },
+  oracle:   { body: 'tall', gear: 'antenna', face: 'hollow', weapon: 'ticket', fuzz: true },
+  signalman:{ body: 'tall', gear: 'cap', face: 'mask', weapon: 'signal', shield: true },
+  warlord:  { body: 'wide', gear: 'helmet', face: 'grin', weapon: 'sword', shield: true, core: true },
+  abbess:   { body: 'tall', gear: 'witchhat', face: 'mask', weapon: 'staff', scarf: true, core: true },
+  coallevis:{ body: 'serpent', gear: 'shell', face: 'visor', core: true, cracks: true },
+  inquisitor:{ body: 'tall', gear: 'sun', face: 'visor', weapon: 'sword', shield: true },
+  ashmother:{ body: 'round', gear: 'sparkcrown', face: 'mask', wings: 'moth', fuzz: true, core: true },
+  warden:   { body: 'wide', gear: 'helmet', face: 'visor', weapon: 'sign', shield: true, core: true },
 };
 function foePalette(h) {
   return {
@@ -71,23 +127,134 @@ function foePalette(h) {
     dark: 'hsl(' + h + ',55%,27%)', deep: 'hsl(' + h + ',62%,16%)',
     glow: 'hsl(' + ((h + 42) % 360) + ',100%,68%)', ink: '#20102a',
     brass: '#f0a83e', cream: '#fff3d6',
+    // Gen24: a complementary accent so trim, eyes and texture never
+    // share the body's hue — every foe reads two-tone at thumbnail size.
+    accent: 'hsl(' + ((h + 165) % 360) + ',88%,62%)',
+    pale: 'hsl(' + h + ',80%,82%)',
   };
+}
+// Deterministic per-foe seed: texture, spikes and markings differ for
+// all 100 foes without 100 hand-placed patterns.
+function foeSeed(def) {
+  let n = 7;
+  for (const ch of def.id) n = (n * 31 + ch.charCodeAt(0)) % 9973;
+  return n;
+}
+function foeRng(seed) {
+  let n = seed || 1;
+  return () => { n = (n * 48271) % 2147483647; return n / 2147483647; };
+}
+// Gen24 texture layer: seeded spots, belly stripes, scale arcs or
+// riveted plates clipped to the torso, so no two bodies share a skin.
+function foeTextureSvg(look, p, seed, clipId) {
+  const rnd = foeRng(seed);
+  const kind = seed % 4;
+  let marks = '';
+  if (kind === 0) { // ember spots
+    for (let i = 0; i < 9; i++) {
+      marks += '<circle cx="' + Math.round(58 + rnd() * 104)
+        + '" cy="' + Math.round(104 + rnd() * 100) + '" r="'
+        + Math.round(4 + rnd() * 7) + '" fill="' + p.accent
+        + '" opacity="0.55"/>';
+    }
+  } else if (kind === 1) { // belly stripes
+    for (let i = 0; i < 5; i++) {
+      marks += '<path d="M' + (62 + i * 4) + ' ' + (128 + i * 17)
+        + ' Q110 ' + (140 + i * 17) + ' ' + (158 - i * 4) + ' '
+        + (128 + i * 17) + '" stroke="' + p.deep
+        + '" stroke-width="7" fill="none" opacity="0.5" stroke-linecap="round"/>';
+    }
+  } else if (kind === 2) { // scale arcs
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        marks += '<path d="M' + (66 + c * 26 + (r % 2) * 12) + ' '
+          + (122 + r * 24) + ' q13 14 26 0" stroke="' + p.pale
+          + '" stroke-width="5" fill="none" opacity="0.55"/>';
+      }
+    }
+  } else { // riveted plates
+    for (let i = 0; i < 6; i++) {
+      const x = 64 + (i % 3) * 38, y = 118 + Math.floor(i / 3) * 44;
+      marks += '<rect x="' + x + '" y="' + y + '" width="32" height="36" rx="8" fill="'
+        + p.dark + '" opacity="0.45"/><circle cx="' + (x + 8) + '" cy="'
+        + (y + 8) + '" r="3.5" fill="' + p.brass + '"/><circle cx="'
+        + (x + 24) + '" cy="' + (y + 28) + '" r="3.5" fill="' + p.brass + '"/>';
+    }
+  }
+  // dorsal spikes on some, a fin crest on others — silhouette first
+  let spine = '';
+  if (seed % 3 === 0 && look.body !== 'ghost') {
+    spine = '<path d="M52 128 L30 104 L58 104 L44 74 L72 92 L110 84 L148 92 L176 74 L162 104 L190 104 L168 128 Q110 104 52 128Z" fill="'
+      + p.accent + '" stroke="' + p.ink + '" stroke-width="5" opacity="0.9"/>';
+  } else if (seed % 3 === 1 && look.body !== 'ghost') {
+    spine = '<path d="M64 118 Q110 78 156 118 Q132 100 110 104 Q88 100 64 118Z" fill="'
+      + p.accent + '" stroke="' + p.ink + '" stroke-width="5" opacity="0.85"/>';
+  }
+  return spine + '<g clip-path="url(#' + clipId + ')">' + marks
+    + '<ellipse cx="82" cy="118" rx="52" ry="66" fill="#ffffff" opacity="0.16"/>'
+    + '<ellipse cx="150" cy="200" rx="70" ry="42" fill="#000000" opacity="0.22"/></g>';
+}
+// Gen24 menace layer: elites stand in a spiked brass halo, bosses in a
+// sun-disc with a tattered cape and pauldrons — rank readable pre-name.
+function foeAuraSvg(def, p) {
+  if (def.tier === 'boss') {
+    let rays = '';
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      rays += '<path d="M' + Math.round(110 + Math.cos(a) * 86) + ' '
+        + Math.round(112 + Math.sin(a) * 86) + ' L'
+        + Math.round(110 + Math.cos(a) * 106) + ' '
+        + Math.round(112 + Math.sin(a) * 106) + '" stroke="#ff8b2a" '
+        + 'stroke-width="9" stroke-linecap="round" opacity="0.85"/>';
+    }
+    return '<path d="M44 96 Q16 170 30 216 L64 196 L84 218 L110 198 L136 218 L156 196 L190 216 Q204 170 176 96 Q110 130 44 96Z" fill="'
+      + p.deep + '" stroke="' + p.ink + '" stroke-width="6"/>'
+      + rays + '<circle cx="110" cy="112" r="88" fill="none" stroke="#ffb35c" stroke-width="7" opacity="0.9"/>'
+      + '<circle cx="110" cy="112" r="78" fill="#ff9a2a" opacity="0.14"/>';
+  }
+  if (def.tier === 'elite') {
+    let spikes = '';
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5;
+      spikes += '<path d="M' + Math.round(110 + Math.cos(a) * 82) + ' '
+        + Math.round(114 + Math.sin(a) * 82) + ' L'
+        + Math.round(110 + Math.cos(a) * 98) + ' '
+        + Math.round(114 + Math.sin(a) * 98) + '" stroke="' + p.brass
+        + '" stroke-width="7" stroke-linecap="round"/>';
+    }
+    return spikes + '<circle cx="110" cy="114" r="84" fill="none" stroke="'
+      + p.brass + '" stroke-width="5" stroke-dasharray="14 9" opacity="0.9"/>'
+      + '<circle cx="110" cy="114" r="76" fill="' + p.accent + '" opacity="0.12"/>';
+  }
+  return '<circle cx="110" cy="120" r="80" fill="' + p.accent + '" opacity="0.10"/>';
+}
+function foePauldronSvg(def, p) {
+  if (def.tier === 'normal') return '';
+  const s = ' stroke="' + p.ink + '" stroke-width="6"';
+  return '<path d="M28 128 Q26 92 66 88 L72 128 Q48 140 28 128Z" fill="' + p.dark + '"' + s + '/>'
+    + '<path d="M192 128 Q194 92 154 88 L148 128 Q172 140 192 128Z" fill="' + p.dark + '"' + s + '/>'
+    + '<path d="M34 104 Q48 94 64 96 M186 104 Q172 94 156 96" stroke="' + p.brass
+    + '" stroke-width="6" fill="none" stroke-linecap="round"/>'
+    + '<path d="M40 92 l-8 -20 20 10 M180 92 l8 -20 -20 10" fill="' + p.brass + '"' + s + '/>';
 }
 function foeWingsSvg(kind, p) {
   if (kind === 'feather') {
     return '<path d="M64 108 Q4 58 10 140 Q30 116 44 140 Q52 118 66 134Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
       + '<path d="M156 108 Q216 58 210 140 Q190 116 176 140 Q168 118 154 134Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
-      + '<path d="M30 104 Q44 122 58 126 M190 104 Q176 122 162 126" stroke="' + p.light + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
+      + '<path d="M30 104 Q44 122 58 126 M190 104 Q176 122 162 126" stroke="' + p.light + '" stroke-width="5" fill="none" stroke-linecap="round"/>'
+      + '<path d="M22 84 Q42 104 60 108 M198 84 Q178 104 160 108 M36 124 Q48 134 60 136 M184 124 Q172 134 160 136" stroke="' + p.accent + '" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>';
   }
   if (kind === 'moth') {
     return '<ellipse cx="42" cy="96" rx="40" ry="58" transform="rotate(-24 42 96)" fill="' + p.light + '" stroke="' + p.ink + '" stroke-width="5"/>'
       + '<ellipse cx="178" cy="96" rx="40" ry="58" transform="rotate(24 178 96)" fill="' + p.light + '" stroke="' + p.ink + '" stroke-width="5"/>'
       + '<circle cx="40" cy="84" r="13" fill="' + p.glow + '"/><circle cx="180" cy="84" r="13" fill="' + p.glow + '"/>'
-      + '<circle cx="52" cy="124" r="8" fill="' + p.dark + '"/><circle cx="168" cy="124" r="8" fill="' + p.dark + '"/>';
+      + '<circle cx="52" cy="124" r="8" fill="' + p.dark + '"/><circle cx="168" cy="124" r="8" fill="' + p.dark + '"/>'
+      + '<path d="M62 70 Q40 96 30 140 M158 70 Q180 96 190 140" stroke="' + p.accent + '" stroke-width="4" fill="none" opacity="0.7"/>';
   }
   if (kind === 'bat') {
     return '<path d="M66 104 Q14 66 18 122 Q34 104 42 128 Q54 108 68 126Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
-      + '<path d="M154 104 Q206 66 202 122 Q186 104 178 128 Q166 108 152 126Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>';
+      + '<path d="M154 104 Q206 66 202 122 Q186 104 178 128 Q166 108 152 126Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<path d="M64 106 L26 92 M62 118 L40 124 M156 106 L194 92 M158 118 L180 124" stroke="' + p.accent + '" stroke-width="4" stroke-linecap="round" opacity="0.85"/>';
   }
   if (kind === 'sparkmoth') {
     // Two pairs of ember wings and a belly of glowing spark-eggs: she is
@@ -250,19 +417,24 @@ function foeHeadSvg(look, p, tier) {
       + '<path d="M76 44 Q110 28 144 44" stroke="' + p.light + '" stroke-width="7" fill="none" stroke-linecap="round"/>';
   }
   // faces
-  const angryEyes = '<path d="M76 70 L98 78 L76 88Z" fill="' + p.glow + '"/><path d="M144 70 L122 78 L144 88Z" fill="' + p.glow + '"/>'
-    + '<path d="M72 60 L100 70 M148 60 L120 70" stroke="' + p.deep + '" stroke-width="8" stroke-linecap="round"/>';
+  const angryEyes = '<circle cx="87" cy="79" r="15" fill="' + p.glow + '" opacity="0.35"/>'
+    + '<circle cx="133" cy="79" r="15" fill="' + p.glow + '" opacity="0.35"/>'
+    + '<path d="M74 68 L100 78 L74 90Z" fill="' + p.glow + '"/><path d="M146 68 L120 78 L146 90Z" fill="' + p.glow + '"/>'
+    + '<circle cx="88" cy="79" r="4.5" fill="#fff7e8"/><circle cx="132" cy="79" r="4.5" fill="#fff7e8"/>'
+    + '<path d="M70 58 L102 70 M150 58 L118 70" stroke="' + p.deep + '" stroke-width="9" stroke-linecap="round"/>';
   if (look.face === 'visor') {
     out += '<rect x="72" y="64" width="76" height="20" rx="10" fill="' + p.deep + '"/>'
       + '<path d="M80 74 h24 M116 74 h24" stroke="' + p.glow + '" stroke-width="8" stroke-linecap="round"/>'
       + '<path d="M88 104 h44 M96 96 v16 M110 96 v16 M124 96 v16" stroke="' + p.deep + '" stroke-width="6" stroke-linecap="round"/>';
   } else if (look.face === 'hollow') {
-    out += '<ellipse cx="90" cy="76" rx="11" ry="16" fill="' + p.deep + '"/><ellipse cx="130" cy="76" rx="11" ry="16" fill="' + p.deep + '"/>'
-      + '<circle cx="90" cy="72" r="4" fill="' + p.glow + '"/><circle cx="130" cy="72" r="4" fill="' + p.glow + '"/>'
-      + '<ellipse cx="110" cy="104" rx="9" ry="12" fill="' + p.deep + '"/>';
+    out += '<ellipse cx="90" cy="76" rx="13" ry="18" fill="' + p.deep + '"/><ellipse cx="130" cy="76" rx="13" ry="18" fill="' + p.deep + '"/>'
+      + '<circle cx="90" cy="74" r="8" fill="' + p.glow + '" opacity="0.4"/><circle cx="130" cy="74" r="8" fill="' + p.glow + '" opacity="0.4"/>'
+      + '<circle cx="90" cy="74" r="4.5" fill="' + p.glow + '"/><circle cx="130" cy="74" r="4.5" fill="' + p.glow + '"/>'
+      + '<ellipse cx="110" cy="106" rx="10" ry="14" fill="' + p.deep + '"/>';
   } else if (look.face === 'round') {
-    out += '<circle cx="90" cy="74" r="14" fill="#fff"/><circle cx="130" cy="74" r="14" fill="#fff"/>'
-      + '<circle cx="92" cy="76" r="7" fill="' + p.deep + '"/><circle cx="128" cy="76" r="7" fill="' + p.deep + '"/>'
+    out += '<circle cx="90" cy="74" r="16" fill="#fff" stroke="' + p.ink + '" stroke-width="4"/><circle cx="130" cy="74" r="16" fill="#fff" stroke="' + p.ink + '" stroke-width="4"/>'
+      + '<circle cx="92" cy="76" r="8" fill="' + p.deep + '"/><circle cx="128" cy="76" r="8" fill="' + p.deep + '"/>'
+      + '<circle cx="95" cy="72" r="3" fill="' + p.glow + '"/><circle cx="125" cy="72" r="3" fill="' + p.glow + '"/>'
       + '<path d="M98 102 Q110 110 122 102" stroke="' + p.deep + '" stroke-width="6" fill="none" stroke-linecap="round"/>';
   } else if (look.face === 'mask') {
     out += '<ellipse cx="110" cy="78" rx="34" ry="40" fill="' + p.cream + '"' + s + '/>'
@@ -344,12 +516,26 @@ function foeArtSvg(def) {
   if (look.cracks) {
     core += '<path d="M70 118 l14 16 l-10 14 M150 112 l-12 18 l12 12" stroke="' + p.glow + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
   }
+  const clipId = 'foeclip-' + def.id;
+  const torso = look.body === 'ghost'
+    ? '<path d="M56 210 L56 118 Q56 66 110 66 Q164 66 164 118 L164 210 L140 192 L118 210 L96 192 L74 210Z"/>'
+    : look.body === 'wide'
+      ? '<rect x="46" y="100" width="128" height="106" rx="36"/>'
+      : look.body === 'tall'
+        ? '<path d="M58 210 L72 106 Q110 90 148 106 L162 210 Q110 222 58 210Z"/>'
+        : look.body === 'serpent'
+          ? '<path d="M52 210 Q44 150 84 130 L136 130 Q176 150 168 210Z"/>'
+          : '<ellipse cx="110" cy="152" rx="58" ry="54"/>';
   return '<svg viewBox="0 0 220 220" class="foe-svg" aria-label="' + esc(def.name) + '">'
+    + '<defs><clipPath id="' + clipId + '">' + torso + '</clipPath></defs>'
+    + foeAuraSvg(def, p)
     + '<ellipse cx="110" cy="208" rx="72" ry="11" fill="#000" opacity="0.4"/>'
     + foeWingsSvg(look.wings, p)
     + foeBodySvg(look, p)
+    + foeTextureSvg(look, p, foeSeed(def), clipId)
     + core
     + foeArmsSvg(look, p)
+    + foePauldronSvg(def, p)
     + foeWeaponSvg(look.weapon, p)
     + foeHeadSvg(look, p, def.tier)
     + '</svg>';
@@ -408,7 +594,15 @@ function conductorSvg(conductorId) {
 }
 function foeHtml(foe, index) {
   const c = G.combat;
-  if (foe.hp <= 0) return '<div class="foe foe-dead"><div class="ash-pile">🌫</div><div class="foe-name">' + esc(foe.def.name) + ' — ash</div></div>';
+  if (foe.hp <= 0) {
+    // A shattered foe: cracked shards leaning in the ash, embers still
+    // glowing in the cracks — not a grey cloud emoji.
+    return '<div class="foe foe-dead"><div class="ash-pile">'
+      + '<span class="ash-shard shard-a"></span><span class="ash-shard shard-b"></span>'
+      + '<span class="ash-shard shard-c"></span><span class="ash-ember"></span>'
+      + '<span class="ash-mound"></span></div>'
+      + '<div class="foe-name">' + esc(foe.def.name) + ' — ash</div></div>';
+  }
   const move = foe.moves[foe.moveIdx % foe.moves.length];
   const intent = intentLabel(move, foe);
   const hpPct = Math.max(0, Math.round(foe.hp / foe.maxHp * 100));
@@ -424,13 +618,21 @@ function foeHtml(foe, index) {
   // Just hit: flash white and recoil. In a staged screenshot the pose is
   // frozen mid-recoil so the blow reads in a still frame.
   const justHit = foe.flash && Date.now() - foe.flash < 520;
-  const hitCls = justHit ? ' foe-hit' + (G.shotMode ? ' foe-hit-frozen' : '') : '';
-  return '<div class="foe' + (c.target === index ? ' foe-targeted' : '') + hitCls + '" onclick="selectTarget(' + index + ')" title="Target ' + esc(foe.def.name) + '">'
-    + '<div class="intent intent-' + move.kind + '"><span class="intent-icon">' + intent.icon + '</span>'
+  const hitCls = justHit ? ' foe-hit' + (foe.hitHuge ? ' foe-hit-huge' : '')
+    + (G.shotMode ? ' foe-hit-frozen' : '') : '';
+  const phaseTag = foe.phase3 ? ' <span class="phase-tag phase-tag-3">PHASE III</span>'
+    : foe.phase2 ? ' <span class="phase-tag">PHASE II</span>' : '';
+  // Boss HP bars carry their phase thresholds as ticks: half and quarter
+  // health, so the next transformation is a line you can see coming.
+  const ticks = foe.def.tier === 'boss'
+    ? '<i class="hp-tick" style="left:50%"></i><i class="hp-tick hp-tick-3" style="left:25%"></i>' : '';
+  return '<div class="foe' + (c.target === index ? ' foe-targeted' : '')
+    + (foe.phase2 ? ' foe-phase2' : '') + (foe.phase3 ? ' foe-phase3' : '') + hitCls + '" onclick="selectTarget(' + index + ')" title="Target ' + esc(foe.def.name) + '">'
+    + '<div class="intent intent-' + move.kind + (foe.def.tier === 'boss' ? ' intent-boss' : '') + '"><span class="intent-icon">' + intent.icon + '</span>'
     + '<span class="intent-big">' + intent.big + '</span><span class="intent-text">' + intent.text + '</span></div>'
     + '<div class="foe-art" style="width:' + size + 'px;height:' + size + 'px">' + foeArtSvg(foe.def) + '</div>'
-    + '<div class="foe-name">' + esc(foe.def.name) + (foe.def.tier !== 'normal' ? ' <span class="tier-tag">' + foe.def.tier.toUpperCase() + '</span>' : '') + '</div>'
-    + '<div class="hp-bar"><div class="hp-fill" style="width:' + hpPct + '%"></div><span>' + foe.hp + ' / ' + foe.maxHp + '</span></div>'
+    + '<div class="foe-name">' + esc(foe.def.name) + (foe.def.tier !== 'normal' ? ' <span class="tier-tag">' + foe.def.tier.toUpperCase() + '</span>' : '') + phaseTag + '</div>'
+    + '<div class="hp-bar"><div class="hp-fill" style="width:' + hpPct + '%"></div>' + ticks + '<span>' + foe.hp + ' / ' + foe.maxHp + '</span></div>'
     + (statuses ? '<div class="status-line">' + statuses + '</div>' : '<div class="status-line">&nbsp;</div>')
     + '</div>';
 }
@@ -559,7 +761,7 @@ function planLineHtml() {
   });
   if (!best) return '';
   return '<div class="plan-line">PLAN: BURN 2 → EMBER ' + emberAfter + ' → '
-    + esc(best.name.toUpperCase()) + ' ' + best.total + (best.all ? ' TO ALL' : '') + '</div>';
+    + esc(best.name.toUpperCase().split(' ')[0]) + ' ' + best.total + (best.all ? ' TO ALL' : '') + '</div>';
 }
 function playerHtml() {
   const c = G.combat; const r = G.run;
@@ -595,7 +797,7 @@ function handHtml() {
   // Big hands shrink and overlap more, so 10 cards never cover the
   // energy orb or the END TURN button.
   const scale = n <= 6 ? 1 : n === 7 ? 0.92 : n === 8 ? 0.85 : n === 9 ? 0.78 : 0.72;
-  const overlap = n <= 6 ? 13 : n === 7 ? 24 : n === 8 ? 34 : n === 9 ? 42 : 50;
+  const overlap = n <= 6 ? 6 : n === 7 ? 18 : n === 8 ? 28 : n === 9 ? 38 : 46;
   const tilt = n <= 6 ? 3 : 2.2;
   return '<div class="hand">' + c.hand.map((inst, i) => {
     const spread = n <= 1 ? 0 : (i - (n - 1) / 2);
@@ -619,6 +821,8 @@ function burstSvg(big) {
       + 'Z" fill="#ffb35c" stroke="#c24e06" stroke-width="3"/>';
   }
   return '<svg viewBox="0 0 160 160" class="fx-burst-svg">'
+    + (big ? '<circle cx="80" cy="80" r="76" fill="none" stroke="#fff3d6" stroke-width="3" opacity="0.55"/>'
+      + '<circle cx="80" cy="80" r="68" fill="none" stroke="#ff7a2a" stroke-width="4" opacity="0.7"/>' : '')
     + '<circle cx="80" cy="80" r="' + (big ? 62 : 48) + '" fill="none" stroke="#ffd76a" stroke-width="6" opacity="0.85"/>'
     + spikes
     + '<circle cx="80" cy="80" r="' + (big ? 30 : 23) + '" fill="#ff9a2a"/>'
@@ -635,9 +839,15 @@ function sparksHtml(big) {
   return out;
 }
 function burstAtHtml(fx, extraCls) {
-  const size = fx.big ? 158 : 124;
+  const size = fx.huge ? 216 : fx.big ? 158 : 124;
+  // gen28: a shockwave ring races out of every landing blow, wider
+  // and slower the harder it hit; huge crits throw speed lines too.
+  const ring = '<span class="fx-ring' + (fx.huge ? ' fx-ring-huge' : fx.big ? ' fx-ring-big' : '')
+    + '"></span>';
+  const lines = fx.huge ? '<span class="fx-speedlines"></span>' : '';
   return '<div class="fx-burst' + (extraCls || '') + '" style="left:' + fx.x + '%;top:' + fx.y
-    + '%;width:' + size + 'px;height:' + size + 'px">' + burstSvg(fx.big) + sparksHtml(fx.big) + '</div>';
+    + '%;width:' + size + 'px;height:' + size + 'px">' + ring + lines
+    + burstSvg(fx.big) + sparksHtml(fx.big) + '</div>';
 }
 // The hit layer: every effect the engine reported, drawn over the scene.
 // In a staged screenshot animations freeze at their loudest frame.
@@ -662,10 +872,29 @@ function fxHtml() {
       const top = Math.round(fx.fromY / 100 * H - 53);
       const dx = Math.round((fx.x - fx.fromX) / 100 * W);
       const dy = Math.round((fx.y - fx.fromY) / 100 * H);
-      return '<div class="fx-burn-card" style="left:' + left + 'px;top:' + top
+      // The card leaves a comet trail of embers along its arc into the
+      // furnace; a chain of three or more trails bigger and lands with
+      // a full burst in the furnace mouth.
+      let trail = '';
+      const dots = fx.chain >= 3 ? 9 : 6;
+      for (let i = 1; i <= dots; i++) {
+        const t = i / (dots + 1);
+        const arc = Math.sin(t * Math.PI) * -150;
+        trail += '<span class="fx-trail-dot" style="left:'
+          + Math.round(left + 38 + dx * t) + 'px;top:'
+          + Math.round(top + 53 + dy * t + arc) + 'px;width:'
+          + Math.round(6 + t * 12) + 'px;height:' + Math.round(6 + t * 12)
+          + 'px;animation-delay:' + (t * 0.45).toFixed(2) + 's"></span>';
+      }
+      return trail
+        + '<div class="fx-burn-card" style="left:' + left + 'px;top:' + top
         + 'px;--dx:' + dx + 'px;--dy:' + dy + 'px"><span class="fx-burn-flame">🔥</span>'
         + '<span class="fx-burn-name">' + esc(fx.label || '') + '</span></div>'
-        + burstAtHtml({ x: fx.x, y: fx.y, big: false }, ' fx-burst-delay');
+        + burstAtHtml({ x: fx.x, y: fx.y, big: fx.chain >= 3, huge: fx.chain >= 5 },
+          ' fx-burst-delay');
+    }
+    if (fx.kind === 'phase') {
+      return '<div class="fx-phase-banner"><span>' + esc(fx.label || '') + '</span></div>';
     }
     if (fx.kind === 'sweep') {
       return '<div class="fx-sweep"><span class="fx-sweep-line" style="top:30%"></span>'
@@ -718,14 +947,21 @@ function tutorialHtml() {
 }
 function battleHtml() {
   const c = G.combat;
+  // White heat is a weather, not a label: at Ember 6 the whole scene
+  // glows from the furnace side, at Ember 10 it is an inferno rim.
+  const heat = c.ember >= 10 ? ' scene-inferno' : c.ember >= 6 ? ' scene-whiteheat' : '';
+  const shake = (!G.shotMode && G.shakeAt && Date.now() - G.shakeAt < 480)
+    ? ' scene-shake-' + G.shakeLevel : '';
   return topBarHtml()
-    + '<div class="battle-scene">'
+    + '<div class="battle-scene' + heat + shake + '">'
     + '<div class="scene-banner">BURN YOUR HAND TO FEED THE FIRE</div>'
     + '<div class="train-backdrop">' + trainBackdropSvg() + '</div>'
+    + (heat ? '<div class="heat-glow"></div>' : '')
     + planLineHtml()
     + playerHtml()
     + '<div class="foe-row">' + c.foes.map(foeHtml).join('') + '</div>'
     + '<div class="battle-log" aria-live="polite">' + c.log.map(esc).join('<br>') + '</div>'
+    + chainBarHtml()
     + tutorialHtml()
     + floatersHtml()
     + fxHtml()

@@ -1,8 +1,9 @@
 // ROLE: the story of EMBERLINE as data — why the last ember train runs,
-// what waits at the end of the line, the conductor who came before you,
-// act interludes, boss confrontations, chained station events, endings
-// and the first-battle tutorial. Engines and renderers read these rows;
-// every beat is skippable and never blocks a decision for long.
+// two conductors with arcs of their own, the predecessor still on duty,
+// three acts that foreshadow whichever boss waits at floor 15, seventeen
+// chained station events whose choices echo in the ending ledger, boss
+// confrontations, victory and defeat codas, and the tutorial. Engines
+// and renderers read these rows; every beat is skippable.
 'use strict';
 const STORY = {
   opening: {
@@ -37,7 +38,10 @@ const STORY = {
         + 'Do not answer when the platform calls yours." Somewhere ahead '
         + 'he is still on duty — the Ashen Conductor, punching tickets '
         + 'for the Terminus now. The Coal Dragon nests in his tender '
-        + 'car, and the Station Master stamps every timetable DEAD.\n\n'
+        + 'car, and the Station Master stamps every timetable DEAD. '
+        + 'Beyond them the deep line crowds in: ember warlords, ash '
+        + 'abbesses, a coal leviathan under the ballast — a hundred '
+        + 'haunters now, and every siding a station with a choice.\n\n'
         + 'His other margin notes read like a firing drill: burn in '
         + 'chains, let the furnace reach white heat, ring the driver\'s '
         + 'bell third, answer an echo second, and trust a Departure card '
@@ -70,6 +74,13 @@ const STORY = {
         + '"ALL PASSENGERS MUST ALIGHT," says the station, in your '
         + 'predecessor\'s voice. "THE LINE ENDS. THE FIRE GOES OUT. '
         + 'THANK YOU FOR TRAVELLING."\n\n'
+        + 'Now you understand the whole century: the Terminus does '
+        + 'not eat trains. It hires their conductors, one surrendered '
+        + 'name at a time, and your predecessor — who taught you the '
+        + 'shovel, the timetable, the rule about naming cards — has '
+        + 'been punching its tickets ever since. Break the station, '
+        + 'and he is finally off duty. Lose, and the boards flip to '
+        + 'a new name: yours.\n\n'
         + 'You open the furnace door. "Not this train."',
       button: 'Burn everything ▶',
     },
@@ -82,6 +93,12 @@ const STORY = {
         + 'and has been hungry ever since.\n\n'
         + 'Its whistle sounds like every name it ever swallowed, read '
         + 'aloud at once. Yours is in there. So is your predecessor\'s.\n\n'
+        + 'Now you understand the whole century: the Engine does not '
+        + 'burn coal, or cards, or even daylight. It burns names, and '
+        + 'a conductor who surrenders theirs becomes its stoker '
+        + 'forever. Your predecessor has fed it for a hundred years. '
+        + 'Crack the black sun, and every name comes back. Lose, and '
+        + 'the whistle learns one more.\n\n'
         + 'You open the furnace door. "Then choke on this."',
       button: 'Burn everything ▶',
     },
@@ -144,6 +161,54 @@ const STORY = {
       + 'Baron, counting your deck like coin.',
     mother_of_signals: 'The Mother of Signals raised every lamp on '
       + 'the line. She is disappointed in all of them.',
+    ember_warlord: '"This stretch of line pays me in coal," says the '
+      + 'Ember Warlord. "You will pay in full."',
+    ashen_abbess: 'The Ashen Abbess keeps the timetable of the dead. '
+      + 'Your name is pencilled in, lightly.',
+    coal_leviathan: 'Something vast uncoils from the tender siding. '
+      + 'The Coal Leviathan has eaten whole trains for less.',
+    dawn_inquisitor: '"Confess the sunrise," says the Dawn Inquisitor, '
+      + 'raising a lamp like a verdict.',
+    mother_of_ash: 'The Mother of Ash gathers every cinder the line '
+      + 'ever shed. She has come for yours.',
+    terminus_warden: '"No one leaves the terminus," says its Warden, '
+      + 'locking a gate that was never open.',
+    night_conductor: 'The Night Conductor punches tickets on the '
+      + 'train behind yours. It is catching up.',
+    last_signalman: 'The Last Signalman has held the red lamp for a '
+      + 'century. He will not lower it for you.',
+  },
+  // Bosses talk through the fight, and what they say reads the board:
+  // your Ember, your wounds, their phases, the tightening timetable.
+  bossLines: {
+    ashen_terminus: {
+      phase2: '"ALL PASSENGERS MUST ALIGHT," says the station, in your '
+        + 'predecessor\'s voice. Every door on the platform opens at once.',
+      phase3: '"LAST DEPARTURE," the boards spell, in letters of ash. '
+        + '"NO RETURNS. NO EXCHANGES. NO NAMES KEPT."',
+      emberHigh: '"Such a bright fire," says the Terminus. "The '
+        + 'platform lights have missed company."',
+      playerLow: '"Your name is already printed," it says, almost '
+        + 'kindly. "Alight, and the hurting stops."',
+      bossLow: 'The departure boards stutter. Somewhere inside the '
+        + 'station, a man is shouting your name — warning, or welcome?',
+      enrage: 'Every clock in the station strikes at once. The '
+        + 'timetable tightens around your throat.',
+    },
+    black_sun_engine: {
+      phase2: 'The black sun cracks wider. Daylight leaks out like '
+        + 'steam, and the Engine drinks it through every rivet.',
+      phase3: '"ECLIPSE," whistles the Engine, in your predecessor\'s '
+        + 'voice. The ash desert goes dark at noon that never was.',
+      emberHigh: '"MORE," says the Black Sun Engine, leaning toward '
+        + 'your furnace. "YOU BURN SO BRIGHTLY. SHARE."',
+      playerLow: '"YOUR NAME IS ALMOST FUEL," it says. "ONE MORE '
+        + 'SHOVELFUL AND THE WHISTLE SINGS IT."',
+      bossLow: 'Cracks of real morning run across the black sun. '
+        + 'The Engine\'s rhythm falters — it has forgotten this sound.',
+      enrage: 'The boiler pressure climbs past every red line ever '
+        + 'painted. The Engine will not be outwaited.',
+    },
   },
   victory: {
     ashen_terminus: 'The departure boards go blank, one by one, like '
@@ -159,6 +224,125 @@ const STORY = {
       + 'Every name it swallowed comes back as birdsong. Yours. Your '
       + 'predecessor\'s. The whole line, free at last — and your little '
       + 'train, still burning, rolls into the morning.',
+  },
+  // Each conductor carries a private reason down the line; the opening,
+  // both act interludes and the ending speak to it, so Ash and Mara are
+  // two tellings of the same last run, not two stat blocks.
+  conductors: {
+    ash: {
+      epithet: 'the stoker who would not bank the fire',
+      opening: 'You are Ash. You were nine when the ash took the sun, '
+        + 'and you have kept one furnace lit every night since — first '
+        + 'a kitchen stove, then a signal hut, now this train. People '
+        + 'call it stubbornness. You call it the job: while one fire '
+        + 'burns on the line, the dark has not won yet.',
+      act2: 'The rust yards know you. You stoked half these dead '
+        + 'engines as a boy, and their boilers tick as you pass, '
+        + 'cooling a century too late. Your predecessor taught you '
+        + 'the shovel work here. He also taught you the rule he broke: '
+        + 'never burn a card you cannot name.',
+      act3: 'Your hands know this furnace better than your own name. '
+        + 'Good. The Terminus trades in names, and yours is the one '
+        + 'coin you refuse to spend. Feed it possibilities instead — '
+        + 'you have a whole deck of them, and a fire that has never '
+        + 'once gone out on your watch.',
+      victory: 'Ash banks the furnace for the first time in his life — '
+        + 'not out, never out, just low and content — and sleeps in '
+        + 'the cab while the morning does the driving.',
+      defeat: 'The furnace Ash kept lit for forty years cools with '
+        + 'his hands still on the shovel. Somewhere a nine-year-old '
+        + 'wakes, strikes a match, and refuses, again, to bank the fire.',
+    },
+    mara: {
+      epithet: 'the night mail, delivered at last',
+      opening: 'You are Mara of the Night Mail. For thirty years you '
+        + 'have carried letters the ash could not burn — apologies, '
+        + 'promises, one marriage proposal still warm — to stations '
+        + 'that no longer exist. Tonight the last letter in your bag '
+        + 'is addressed to the Terminus itself, and you mean to '
+        + 'deliver it in person.',
+      act2: 'Every siding here owes you postage. The rust-yard '
+        + 'engines carry your postmarks on their flanks, and the '
+        + 'Station Master stamps DEAD on timetables you once '
+        + 'delivered by hand. Your predecessor sorted mail beside '
+        + 'you, the winter the line went dark. His last letter is '
+        + 'still in your bag, unopened. It is not addressed to you.',
+      act3: 'The Terminus has been returning your mail for a century, '
+        + 'stamped ADDRESSEE GONE. Tonight you knock. Thorns on the '
+        + 'boiler, a deck like a sorted bundle, and one envelope '
+        + 'that has waited longer than the dark: whatever answers '
+        + 'the door, the delivery gets made.',
+      victory: 'Mara delivers the last letter to an empty platform, '
+        + 'gets a signature from the sunrise, and opens her '
+        + 'predecessor\'s envelope at last. It says: "Knew you would '
+        + 'make the run. Kettle is on. — E."',
+      defeat: 'The mail bag is found years later, dry inside, every '
+        + 'letter intact — all but one, which the ash keeps. '
+        + 'Somewhere a girl with a satchel starts walking the line, '
+        + 'and the stations begin, again, to expect her.',
+    },
+  },
+  // The boss is chosen at departure and foreshadowed all run: each act
+  // interlude ends by naming what waits, so floor 15 is a payoff, not
+  // a surprise. The predecessor's fate is the thread through both.
+  bossForeshadow: {
+    ashen_terminus: {
+      act2: 'And under the rust, a sound like a thousand departure '
+        + 'boards flipping in their sleep. The Ashen Terminus is '
+        + 'dreaming of your arrival, and it has already printed '
+        + 'your name on the board. Your predecessor answers its '
+        + 'bell now. You mean to ring him off duty.',
+      act3: 'The boards all say NOW. The station that eats trains '
+        + 'has your predecessor\'s voice, his punch, his patience — '
+        + 'and it has been rehearsing your arrival for fifteen '
+        + 'floors. Whatever it offers you at the platform edge, '
+        + 'do not alight.',
+    },
+    black_sun_engine: {
+      act2: 'At night the rust yards glow faintly from inside the '
+        + 'dead boilers, all of them ticking toward one rhythm. '
+        + 'Something at the end of the line is stoking them in '
+        + 'their sleep: the Black Sun Engine, the locomotive that '
+        + 'ate the daylight, still hungry, still counting names.',
+      act3: 'The dark here has a heartbeat, and it is a boiler '
+        + 'pressure gauge climbing. The Black Sun Engine burned '
+        + 'your predecessor\'s name for fuel and kept his voice '
+        + 'for the whistle. Yours is next on the manifest — '
+        + 'unless the fire in your cab burns brighter.',
+    },
+  },
+  // Defeat reads differently by how far the line let you get.
+  defeatByAct: {
+    1: 'The ash flats keep the train. It is not the first wreck '
+      + 'out here, only the newest, and the crows are already '
+      + 'learning its name.',
+    2: 'The rust yards add one more engine to their rows of pews. '
+      + 'The signal lamps change for it once, politely, and then '
+      + 'never again.',
+    3: 'So close that the departure boards had already flipped to '
+      + 'your name. The Terminus keeps the timetable, the train, '
+      + 'and — for now — the dawn.',
+  },
+  // What the stations remember: every chain flag the run set is read
+  // back in the ending, so choices made at floor 3 are answered at 15.
+  chainEchoes: {
+    child_ticket: 'a child\'s ticket, still warm',
+    heard_her_story: 'a story carried word for word',
+    inspector_stamp: 'an inspector\'s stamp, honoured',
+    garden_planted: 'an ember garden, lit behind you',
+    read_timetable: 'a timetable read to the last margin',
+    mara_seat: 'a seat kept warm for Mara',
+    signal_fixed: 'a signal mended by your own hands',
+    mail_sorted: 'the night mail, sorted and delivered',
+    locker_key: 'a locker key that turned anyway',
+    read_low_timetable: 'a departure caught exactly on time',
+    rang_foundry_bell: 'a foundry bell, answered in harmony',
+    well_answered: 'a knock from the well, answered kindly',
+    ate_widow_soup: 'seconds at the coal widow\'s table',
+    saw_dawn: 'a dawn glimpsed, and believed',
+    hatched_moth: 'a moth hatched and set among the palms',
+    recovered_mail: 'a dawn parcel, filed at last',
+    took_signal_key: 'the signalman\'s key, used as intended',
   },
   defeat: 'The train stops between stations, the way all of them stop: '
     + 'quietly, and then forever. Ash covers the windows. The furnace '
@@ -237,26 +421,139 @@ const EVENT_CHAINS = [
       + 'lens waits, polished by a hundred years of waiting.',
     fx: [['upgrade', 1], ['gold', 50]],
   },
+  // Gen20 chains: the new stations remember each other too.
+  {
+    flag: 'read_low_timetable', event: 'sunken_platform',
+    label: 'Wait for your on-time departure',
+    result: 'A train sighs up out of the ash, exactly on schedule. '
+      + 'The conductor nods like an old colleague and hands you a parcel.',
+    fx: [['relic', 1], ['heal', 10]],
+  },
+  {
+    flag: 'rang_foundry_bell', event: 'ash_choir_loft',
+    label: 'Answer the bell with the hymn',
+    result: 'Bell and choir find the same note. The whole loft '
+      + 'brightens, and something bright falls from the rafters.',
+    fx: [['relic', 1], ['upgrade', 1]],
+  },
+  {
+    flag: 'well_answered', event: 'last_water_tower',
+    label: 'Draw water for whoever knocked',
+    result: 'You lower a full bottle into the dark below the tower. '
+      + 'Something drinks, sighs, and leaves gold on the rim.',
+    fx: [['gold', 70], ['heal', 10]],
+  },
+  {
+    flag: 'ate_widow_soup', event: 'coal_widows_kitchen',
+    label: 'Ask for seconds',
+    result: 'She ladles without looking up. "Knew you would," she says. '
+      + 'The second bowl is even better.',
+    fx: [['heal', 18], ['maxHp', 6]],
+  },
+  {
+    flag: 'saw_dawn', event: 'dawn_observatory',
+    label: 'Look again, longer',
+    result: 'Gold again — and this time it stays a breath longer. '
+      + 'The telescope is warm when you step back.',
+    fx: [['upgrade', 1], ['heal', 12]],
+  },
+  {
+    flag: 'hatched_moth', event: 'glasshouse_station',
+    label: 'Release your moth among the palms',
+    result: 'It joins the drifting hats of light, then returns with '
+      + 'a gift held in six tiny legs.',
+    fx: [['relic', 1], ['potion', 1]],
+  },
+  {
+    flag: 'recovered_mail', event: 'night_mail_office',
+    label: 'File the dawn parcel',
+    result: 'The office accepts it with a stamp like a small sunrise. '
+      + 'Mara will hear of this. Mara always hears.',
+    fx: [['gold', 60], ['upgrade', 1]],
+  },
+  {
+    flag: 'took_signal_key', event: 'dawn_signal_tower',
+    label: 'Try the signalman\u2019s key',
+    result: 'It fits. Of course it fits. Inside: a lens, a ledger, '
+      + 'and a note — BACK BY DAWN, underlined twice.',
+    fx: [['relic', 1], ['gold', 40]],
+  },
 ];
+// Story assembly: the shared spine plus this conductor's arc and this
+// run's boss, so the same interlude never reads identically twice.
+function conductorArc() {
+  const id = G.run && G.run.conductor ? G.run.conductor : 'ash';
+  return STORY.conductors[id] || STORY.conductors.ash;
+}
+function storyOpening() {
+  return { ...STORY.opening,
+    body: STORY.opening.body + '\n\n' + conductorArc().opening };
+}
+function storyAct(act) {
+  const card = STORY.acts[act];
+  if (!card) return null;
+  const arc = conductorArc();
+  const fore = G.run && STORY.bossForeshadow[G.run.bossId];
+  const extra = [act === 2 ? arc.act2 : arc.act3,
+    fore ? fore[act === 2 ? 'act2' : 'act3'] : ''].filter(Boolean);
+  return { ...card, body: card.body + '\n\n' + extra.join('\n\n') };
+}
+function chainEchoes() {
+  if (!G.run || !G.run.flags) return [];
+  return Object.keys(STORY.chainEchoes)
+    .filter(flag => G.run.flags[flag])
+    .map(flag => STORY.chainEchoes[flag]);
+}
+function storyEnding(won) {
+  const r = G.run;
+  const arc = conductorArc();
+  const parts = [won ? STORY.victory[r.bossId]
+    : (STORY.defeatByAct[r.act] || '') + '\n\n' + STORY.defeat];
+  const echoes = chainEchoes();
+  if (echoes.length) {
+    parts.push('The line remembers what you did along it: '
+      + echoes.join('; ') + '. No station on the Emberline '
+      + 'forgets a conductor who kept faith with it.');
+  }
+  parts.push(won ? arc.victory : arc.defeat);
+  return parts.join('\n\n');
+}
 function chainChoiceFor(eventId) {
   if (!G.run || !G.run.flags) return null;
   return EVENT_CHAINS.find(c => c.event === eventId && G.run.flags[c.flag]) || null;
 }
-// First-battle tutorial: five short beats, shown one at a time over the
-// fight, skippable, and remembered between runs.
+// First-ride tutorial: eight short beats over the first battle —
+// intents, burn, Ember, chains, potions and relics, the map, the
+// reward choice, and ending the turn. Skippable, remembered between
+// runs, and replayable any time from the title screen.
 const TUTORIAL_STEPS = [
   ['READ THE INTENT', 'The badge over each foe shows what it will do '
-    + 'next — attack, guard, curse. Plan around it before you spend a card.'],
+    + 'next — red attack, blue guard, gold stoke, violet hex. Plan '
+    + 'around it before you spend a card. Bosses change phase at half '
+    + 'and quarter health, with signature intents of their own.'],
   ['PLAY OR BURN', 'Click a card to play it for its cost. Or press '
-    + '🔥 BURN A CARD and pick a card to feed the furnace: +1 energy, '
-    + '+1 Ember, and your attacks hit harder. The burned card is gone '
-    + 'for this battle.'],
+    + '🔥 BURN A CARD (key B) and pick a card to feed the furnace: '
+    + '+1 energy, +1 Ember, and your attacks hit harder. The burned '
+    + 'card is gone for this battle — even a curse burns clean.'],
   ['EMBER IS DAMAGE', 'Every point of Ember adds +1 damage to every '
     + 'attack. Burn two cards, then land your biggest attack — the PLAN '
-    + 'line prices the chain for you.'],
+    + 'line prices the whole chain for you before you commit.'],
   ['CHAINS PAY OUT', 'Burn 2+ cards for a BURN CHAIN, reach 6 Ember for '
-    + 'WHITE HEAT, play Combo cards third, Echo cards second, and let '
-    + 'Departure cards ripen to turn 5 — the banner tells you it landed.'],
+    + 'WHITE HEAT, play Echo cards second, Combo cards third, and let '
+    + 'Departure cards ripen to turn 5. The chain bar on the left '
+    + 'counts every chain live; a glowing CHAIN LIVE card is armed.'],
+  ['POTIONS & RELICS', 'Potions (keys A/S/D) are free actions — drink '
+    + 'before the big turn, not after. Relics trigger on their own: '
+    + 'hover any icon in the top bar to read what it does, and the '
+    + 'pause menu opens the full codex mid-run.'],
+  ['THE MAP IS A CHOICE', 'After the fight, the map offers rooms on '
+    + 'rails: battles for cards, elites for relics, rests to heal or '
+    + 'upgrade, shops, events with long memories, treasure. The name '
+    + 'plates say where each line goes — pick your risk.'],
+  ['TAKE THE CARD THAT FITS', 'Rewards offer cards from a 320-card '
+    + 'pool. A FITS tag marks cards that feed a chain you already run; '
+    + 'skipping is allowed and often right. A lean deck burns hotter.'],
   ['END THE TURN', 'When your energy is spent, press END TURN (key E). '
-    + 'Block resets each turn, so spend it or lose it. Good luck, conductor.'],
+    + 'Block resets each turn, so spend it or lose it. Fifteen floors, '
+    + 'three acts, one station that eats trains. Good luck, conductor.'],
 ];

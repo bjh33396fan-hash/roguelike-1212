@@ -9,8 +9,9 @@ const G = {
   event: null, eventResult: null, treasure: null, restDone: false, restNote: '',
   shopRemoveMode: false, storyCard: null, pendingNode: null,
   showDeck: false, pileView: null, menuOpen: false,
-  floaters: [], fx: [], hurtFlash: 0,
+  floaters: [], fx: [], hurtFlash: 0, shakeAt: 0, shakeLevel: 0,
   tutorialStep: 0, tutorialDone: false,
+  codexTab: 'cards', codexQuery: '', codexFilter: 'all', codexFrom: 'title',
   ascensionPick: 0, conductorPick: 'ash', copiedLedger: false,
 };
 try { G.tutorialDone = localStorage.getItem('emberline-tutorial-done') === '1'; }
@@ -18,7 +19,7 @@ catch (e) { G.tutorialDone = false; }
 function render() {
   const stage = document.getElementById('stage');
   if (G.screen === 'title') stage.innerHTML = titleHtml();
-  else if (G.screen === 'bestiary') stage.innerHTML = bestiaryHtml();
+  else if (G.screen === 'bestiary') stage.innerHTML = codexHtml();
   else if (G.screen === 'story') stage.innerHTML = storyHtml();
   else if (G.screen === 'map') stage.innerHTML = mapHtml();
   else if (G.screen === 'battle') stage.innerHTML = battleHtml();
@@ -38,12 +39,19 @@ function startNewRun(seed) {
     G.conductorPick || 'ash');
   G.tutorialStep = 0;
   // The opening beat: why this train runs, before the first room.
-  G.storyCard = STORY.opening;
+  G.storyCard = storyOpening();
   G.pendingNode = null;
   G.screen = 'story';
   render();
 }
-function startDailyRun() { startNewRun(dailySeed()); }
+function startDailyRun() {
+  startNewRun(dailySeed());
+  if (G.run) G.run.daily = true; // the ledger and career know this seed
+}
+// Replay the first-ride tutorial on the next run, from the title screen.
+function replayTutorial() {
+  G.tutorialDone = false; G.tutorialStep = 0; SFX.click(); render();
+}
 function pickAscension(level) {
   G.ascensionPick = Math.min(level, ascensionUnlocked());
   SFX.click(); render();
@@ -52,8 +60,27 @@ function pickConductor(id) {
   G.conductorPick = conductorById(id).id;
   SFX.click(); render();
 }
-function openBestiary() { G.screen = 'bestiary'; SFX.click(); render(); }
-function closeBestiary() { G.screen = 'title'; SFX.click(); render(); }
+function openBestiary() { openCodex('foes'); }
+// Gen31: one codex for the whole line — cards, foes, relics, events,
+// potions and the keyword dictionary, searchable from the title screen
+// and from the pause menu mid-run, returning to wherever it opened.
+function openCodex(tab) {
+  if (G.screen !== 'bestiary') G.codexFrom = G.screen;
+  G.codexTab = tab || G.codexTab || 'cards';
+  G.codexFilter = 'all'; G.menuOpen = false;
+  G.screen = 'bestiary'; SFX.click(); render();
+}
+function closeBestiary() {
+  G.screen = G.codexFrom === 'bestiary' ? 'title' : (G.codexFrom || 'title');
+  SFX.click(); render();
+}
+function codexTab(tab) { G.codexTab = tab; G.codexFilter = 'all'; SFX.click(); render(); }
+function codexFilter(f) { G.codexFilter = f; SFX.click(); render(); }
+function codexSearch(value) {
+  G.codexQuery = value; render();
+  const input = document.getElementById('codex-search');
+  if (input) { input.focus(); input.setSelectionRange(value.length, value.length); }
+}
 // The 1280x800 stage scales down (or up) to fit any window whole,
 // never cropped; screenshots at exactly 1280x800 stay 1:1.
 function fitStage() {
@@ -64,6 +91,7 @@ function fitStage() {
 }
 window.addEventListener('resize', fitStage);
 document.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'codex-search' && e.key !== 'Escape') return;
   if (e.key === 'Escape') {
     if (G.screen === 'bestiary') { closeBestiary(); return; }
     if (G.menuOpen) { toggleMenu(); return; }
@@ -117,17 +145,23 @@ function shotCover() {
   c.foes[1].hp = 19; c.foes[1].moveIdx = 0;
   c.burnMode = true;
   battleLog('Burn a card to feed the fire, then unleash Furnace Blast!');
-  // Freeze the blow that just landed: Furnace Blast at Ember 3 with
-  // Strength 2 into a Vulnerable knight is (16+2+3) x1.5 = 31, arc,
-  // burst and recoil all in frame; the PLAN line prices the next one.
-  c.burnsThisTurn = 2; c.burns = 2;
+  // Freeze the strongest honest moment: three cards already burned this
+  // turn (Ember 3 is exactly those three burns), the third still trailing
+  // embers into the furnace, and Furnace Blast at Ember 3 with Strength 2
+  // into a Vulnerable knight is (18+2+3) x1.5 = 34 — arc, burst, deform
+  // and the graded ×3 chain banner all in frame; PLAN prices the next.
+  c.burnsThisTurn = 3; c.burns = 3;
+  // Gen29: two cards already played, so the chain bar reads honestly —
+  // BURN ×3 hot, EMBER ×3 live, DRAW ×2 combo armed, ASH OATH fed.
+  c.cardsPlayed = 2;
   c.foes[0].flash = Date.now();
   G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 62, y: 44, big: true },
-    { id: 'shot-burn', kind: 'burn', fromX: 58, fromY: 104, x: FURNACE_X, y: FURNACE_Y, label: 'Coal Toss' }];
+    { id: 'shot-burn', kind: 'burn', fromX: 58, fromY: 104, x: FURNACE_X, y: FURNACE_Y, label: 'Coal Toss', chain: 3 }];
   G.floaters = [
-    { id: 's0', x: 44, y: 34, text: '🔥 BURN CHAIN ×2!', cls: 'floater-moment' },
-    { id: 's1', x: 57, y: 59, text: '-31 CRIT!', cls: 'floater-crit' },
-    { id: 's2', x: 35, y: 58, text: '+11 BLOCK', cls: 'floater-block' },
+    { id: 's0', x: 24, y: 30, text: '🔥 BURN CHAIN ×3!', cls: 'floater-moment floater-moment-2' },
+    { id: 's1', x: 68, y: 52, text: '-34 CRIT!', cls: 'floater-crit' },
+    // gen23: banner and crit clear the intent pills and the knight
+    { id: 's2', x: 29, y: 55, text: '+11 BLOCK', cls: 'floater-block' },
   ];
   render();
 }
@@ -152,7 +186,7 @@ function shotMap() {
 function shotReward() {
   // Mara's run, Coal Tax Stamp owned: the reward honestly offers 4 cards.
   stagePresetRun(['thorn_ticket', 'brass_key', 'iron_lantern', 'stokers_glove', 'ashen_compass', 'signal_bell', 'coal_tax_stamp'],
-    conductorById('mara').deck.concat(['furnace_blast', 'molten_arc', 'stokers_rhythm', 'ash_mirror', 'ember_rain']), 47, 9, 'mara');
+    conductorById('mara').deck.concat(['furnace_blast', 'molten_arc', 'stokers_rhythm', 'ash_mirror', 'ember_rain', 'oil_can', 'coal_toss']), 47, 9, 'mara');
   G.reward = {
     kind: 'elite', gold: 72, potion: 'ember_potion',
     cards: ['grand_signal', 'night_mail', 'dawn_valve', 'furnace_choir'],
@@ -171,23 +205,32 @@ function shotBoss() {
   G.run.act = 3;
   startBattle(['ashen_terminus'], 'boss');
   const c = G.combat;
-  c.hand = ['terminus_cannon', 'stoke_the_sun', 'overdrive', 'furnace_blast', 'ash_rebirth', 'all_aboard']
+  c.hand = ['terminus_cannon', 'stoke_the_sun', 'overdrive', 'furnace_blast', 'dawn_valve', 'all_aboard']
     .map((id, i) => makeCardInstance(id, i === 3));
-  c.energy = 5; c.maxEnergy = 4; c.ember = 5; c.block = 14; c.str = 4; c.thorns = 3; c.turn = 6;
+  c.energy = 5; c.maxEnergy = 4; c.ember = 6; c.block = 14; c.str = 4; c.thorns = 5; c.turn = 6;
+  // Gen29: every chain lit at once — two burns, white heat, thorns up,
+  // two cards played — and Dawn Valve glows CHAIN LIVE (Ember 6 ≥ 4).
+  c.burnsThisTurn = 2; c.burns = 23; c.cardsPlayed = 2;
   c.powers = { living_locomotive: 1 };
-  // Phase two: below half health the Terminus changed its rhythm and
-  // summoned a Ticket Ghost (already burned away); intent shows atk 36
-  // (32 base + 4 Strength).
-  c.foes[0].hp = 104; c.foes[0].vuln = 3; c.foes[0].poison = 7; c.foes[0].str = 4;
-  c.foes[0].phase2 = true; c.foes[0].moves = BOSS_PHASES.ashen_terminus.moves; c.foes[0].moveIdx = 4;
-  battleLog('"ALL PASSENGERS MUST ALIGHT," says the station, in your predecessor\'s voice.');
-  battleLog('THE TERMINUS OPENS — it winds up its final strike. Burn everything!');
-  // Terminus Cannon just landed: (30+4+5) x1.5 Vulnerable = 58.
-  c.foes[0].flash = Date.now();
-  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 86, y: 44, big: true }];
+  // Phase three, the strongest honest moment: the crit below just drove
+  // the Terminus from 122 to 62 — under quarter health — so LAST
+  // DEPARTURE has just triggered: phase-III silhouette, ward of Block,
+  // summoned ghost already burned away, and its signature intent on the
+  // banner: FINAL TOLL 36 (32 + 4 Strength from two transformations).
+  c.foes[0].hp = 62; c.foes[0].vuln = 3; c.foes[0].poison = 7; c.foes[0].str = 4;
+  c.foes[0].block = 18;
+  c.foes[0].phase2 = true; c.foes[0].phase3 = true;
+  c.foes[0].moves = BOSS_PHASES.ashen_terminus.phase3.moves; c.foes[0].moveIdx = 0;
+  battleLog('"LAST DEPARTURE," the boards spell, in letters of ash. "NO RETURNS. NO NAMES KEPT."');
+  battleLog('LAST DEPARTURE — the Final Toll is coming. Block it all, or pay with a curse!');
+  // Terminus Cannon just landed at white heat: (30+4+6) x1.5 Vulnerable
+  // = 60, an XL crit under the ×5 sunburst banner, the whole scene
+  // glowing, the phase-two boss rimmed in fire.
+  c.foes[0].flash = Date.now(); c.foes[0].hitHuge = true;
+  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 86, y: 44, big: true, huge: true }];
   G.floaters = [
-    { id: 's4', x: 42, y: 34, text: '🚂 DEPARTURE ×5!', cls: 'floater-moment' },
-    { id: 's3', x: 77, y: 55, text: '-58 CRIT!', cls: 'floater-crit' },
+    { id: 's4', x: 35, y: 32, text: '🚂 DEPARTURE ×5!', cls: 'floater-moment floater-moment-3' },
+    { id: 's3', x: 80, y: 57, text: '-60 CRIT!', cls: 'floater-crit floater-crit-xl' },
   ];
   render();
 }

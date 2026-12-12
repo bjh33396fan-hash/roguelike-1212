@@ -1,9 +1,12 @@
 // ROLE: card faces and shared chrome for EMBERLINE — paper cards with a cost
 // gem, rarity frame, a parametric SVG art medallion (one shared skeleton,
-// a data row per motif, a per-card accent so no two of the 160 cards look
+// a data row per motif, a per-card accent so no two of the 320 cards look
 // alike) and rules text readable at a glance, drawn SVG icons for all
-// 66 relics and 30 potions from the same skeleton, plus the top bar
-// (HP, gold, deck, relics, potions) on every screen.
+// 132 relics and 60 potions from the same skeleton, the archetype chain
+// system (four suits plus each conductor's own chain, read live off the
+// battle so hand cards glow the moment their payoff is armed, the deck
+// view charts the build, and reward cards say which chain they fit),
+// plus the top bar (HP, gold, deck, relics, potions) on every screen.
 'use strict';
 // Card art is drawn, not typed: each motif is a row [shape, main, accent]
 // and one skeleton renders it with the same thick ink outline as the foes
@@ -40,6 +43,20 @@ const ART_MOTIFS = {
   smolder: ['smolder', '#c24e06', '#ffb35c'], brake: ['brake', '#c23d3d', '#fff3d6'],
   signal: ['signal', '#3a3a4a', '#ff5a3d'],
   match: ['match', '#ff7a2a', '#ffd76a'],
+  // gen18 motifs: new colourways over the shared skeleton shapes.
+  anvil: ['hammer', '#4a4a5e', '#ffd76a'], bellows: ['wind', '#c98a3d', '#fff3d6'],
+  sack: ['bucket', '#8a6a3d', '#e84f8a'], map: ['paper', '#f3e9d2', '#3d8a4a'],
+  compass: ['compass', '#425fa3', '#ffd76a'], bell: ['bell', '#e8b93d', '#fff3d6'],
+  rose: ['rose', '#c23d5e', '#3d8a4a'], eye: ['eye', '#7a4a9e', '#fff3d6'],
+  book: ['book', '#6e3a1a', '#ffd76a'], coin: ['coin', '#e8b93d', '#c24e06'],
+  feather: ['feather', '#b8c4e8', '#e84f8a'], glove: ['glove', '#c98a5e', '#ffd76a'],
+  umbrella: ['umbrella', '#3d6ea8', '#ffd76a'], jar: ['jar', '#7ab8a8', '#fff3d6'],
+  seat: ['seat', '#8a3d5e', '#ffd76a'], bucket: ['bucket', '#6a7a8a', '#ff9a2a'],
+  cactus: ['cactus', '#3d8a4a', '#ff8ba0'], beads: ['beads', '#c23d3d', '#ffd76a'],
+  pin: ['pin', '#8a92c2', '#e84f8a'], orb: ['orb', '#7a4a9e', '#ffd76a'],
+  tooth: ['tooth', '#fff7e8', '#c23d3d'], drop: ['drop', '#3d6ea8', '#b8e8ff'],
+  bottle: ['bottle', '#3d8a6e', '#ffd76a'], drum: ['drum', '#c24e06', '#f0d9a0'],
+  shield: ['shield', '#425fa3', '#ffd76a'], paper: ['paper', '#f3e9d2', '#e84f8a'],
 };
 const ART_INK = '#20102a';
 function artShapeSvg(shape, main, accent) {
@@ -302,8 +319,287 @@ function artShapeSvg(shape, main, accent) {
     default: return flame(60, 34, 26, main) + flame(60, 44, 15, accent);
   }
 }
+// Gen25 card-face language: every card wears its archetype as colour.
+// Burn is furnace orange, Ember sun gold, Thorns hedge green, draw
+// timetable blue, block rivet steel, curse grave violet — read across
+// the hand before a single word is read. The archetype is derived from
+// the effect rows themselves, so the colour can never lie about the card.
+const ARCHETYPES = {
+  burn:   { label: 'BURN',   main: '#ff7a2a', deep: '#8a2a04', pale: '#ffe3c2' },
+  ember:  { label: 'EMBER',  main: '#ffb35c', deep: '#9a5a06', pale: '#fff0d2' },
+  thorns: { label: 'THORNS', main: '#3d8a4a', deep: '#1c4a26', pale: '#dcf2dc' },
+  draw:   { label: 'DRAW',   main: '#3d6ea8', deep: '#1c3a5e', pale: '#d8ecff' },
+  block:  { label: 'BLOCK',  main: '#8a92c2', deep: '#3a4066', pale: '#e4e8ff' },
+  curse:  { label: 'CURSE',  main: '#8a5ac2', deep: '#341a52', pale: '#e8dcff' },
+  strike: { label: 'STRIKE', main: '#c23d3d', deep: '#661414', pale: '#ffe0d6' },
+};
+function cardArchetype(def) {
+  if (def.type === 'curse') return 'curse';
+  const kinds = new Set();
+  for (const row of def.fx.concat(def.upFx)) kinds.add(row[0]);
+  const has = (...ks) => ks.some(k => kinds.has(k));
+  if (has('burnScale', 'burnRandom', 'emberPerBurn', 'burnGateBlock',
+    'burnGateHeal', 'burnGateDraw')) return 'burn';
+  if (has('thorns', 'thornsStrike', 'echoThorns')) return 'thorns';
+  if (has('spendEmberDmg', 'spendEmberBlock', 'emberDmg', 'emberSmolder',
+    'emberBlock', 'emberGateVuln', 'emberGateDraw', 'xEmber')) return 'ember';
+  if (has('draw', 'echoDraw', 'comboDraw', 'turnGateDraw', 'xDraw', 'xDrawPlus')
+    && !has('dmg', 'dmgAll')) return 'draw';
+  if (has('block', 'nextBlock', 'turnBlock', 'blockStrike', 'echoBlock', 'xBlock')
+    && !has('dmg', 'dmgAll')) return 'block';
+  if (has('ember', 'echoEmber', 'comboEmber', 'emberEcho')) return 'ember';
+  if (has('draw', 'echoDraw', 'comboDraw')) return 'draw';
+  return 'strike';
+}
+// Gen29 archetype chains: four suits plus each conductor's signature
+// chain, every link named — the card that feeds it, the Power that
+// keeps it burning, the relic and potion that plug into the same wire.
+// The chain state is read live off the battle (burns this turn, Ember
+// held, Thorns up, cards already played), so the bar lights up and
+// hand cards glow exactly when their payoff condition is armed.
+const CHAINS = {
+  burn: { icon: '🔥', label: 'BURN', arch: 'burn',
+    feed: 'burn any card', power: 'Ash Ledger · Furnace Choir',
+    gear: 'Stoker\'s Glove · Quiet Coal · Ember Potion' },
+  ember: { icon: '☀', label: 'EMBER', arch: 'ember',
+    feed: 'stoke Ember to 3+', power: 'Burning Heart · Ember Tithe',
+    gear: 'Coal Heart · Furnace Valve · Sun Potion' },
+  thorns: { icon: '🌹', label: 'THORNS', arch: 'thorns',
+    feed: 'raise Thorns to 4+', power: 'Iron Garden · Widow\'s Garden',
+    gear: 'Thorn Ticket · Thorn Crown · Briar Potion' },
+  draw: { icon: '🃏', label: 'DRAW', arch: 'draw',
+    feed: 'play cards: Echo at 1, Combo at 2', power: 'Conductor\'s Promise',
+    gear: 'Signal Bell · Glass Conductor · Timetable Potion' },
+  ash: { icon: '🚂', label: 'ASH OATH', arch: 'burn',
+    feed: 'first burn each turn', power: 'Furnace Oath · Evercoal',
+    gear: 'Last Match · Burner\'s Mark · Ash Potion' },
+  mara: { icon: '✉', label: 'NIGHT MAIL', arch: 'thorns',
+    feed: 'Echo after any card', power: 'Magenta Scarf · Postmistress',
+    gear: 'Mail Sack · Thorn Ticket · Letter Potion' },
+};
+const CHAIN_FX = {
+  burn: ['burnScale', 'burnRandom', 'emberPerBurn', 'burnGateBlock',
+    'burnGateHeal', 'burnGateDraw'],
+  ember: ['ember', 'emberDmg', 'emberBlock', 'emberEcho', 'emberSmolder',
+    'spendEmberDmg', 'spendEmberBlock', 'emberGateVuln', 'emberGateDraw',
+    'xEmber', 'echoEmber', 'comboEmber'],
+  thorns: ['thorns', 'thornsStrike', 'echoThorns'],
+  draw: ['draw', 'echoDraw', 'comboDraw', 'turnGateDraw', 'xDraw',
+    'xDrawPlus', 'comboEnergy', 'echoEnergy', 'comboDmg', 'comboBlock'],
+};
+// Which chain each persistent Power keeps burning, by power id — the
+// engine trigger table in engine-combat.js is the other half of this.
+const POWER_CHAIN = {
+  ash_ledger: 'burn', furnace_choir: 'burn', second_furnace: 'burn',
+  coal_psalm: 'burn', smolder_choir: 'burn', bellows_rite: 'burn',
+  ash_tithe: 'burn', furnace_saint: 'burn', kiln_breath: 'burn',
+  burning_heart: 'ember', ashen_crown: 'ember', perpetual_stoker: 'ember',
+  dawn_chorus: 'ember', ember_tithe: 'ember', living_locomotive: 'ember',
+  iron_garden: 'thorns', thorn_coat: 'thorns', widows_garden: 'thorns',
+  briar_boiler: 'thorns', thorn_choir: 'thorns', iron_promise: 'thorns',
+  conductors_promise: 'draw', departure_board: 'draw',
+  platform_lamp: 'draw', signal_choir: 'draw', night_sorting: 'draw',
+  furnace_oath: 'ash', evercoal: 'ash',
+  magenta_scarf: 'mara', postmistress: 'mara',
+};
+function cardChainIds(def) {
+  const kinds = new Set();
+  for (const row of def.fx.concat(def.upFx)) {
+    kinds.add(row[0]);
+    if (row[0] === 'power' && POWER_CHAIN[row[1]]) kinds.add('chain:' + POWER_CHAIN[row[1]]);
+  }
+  const ids = Object.keys(CHAIN_FX).filter(id =>
+    CHAIN_FX[id].some(k => kinds.has(k)) || kinds.has('chain:' + id));
+  for (const own of ['ash', 'mara']) {
+    if (kinds.has('chain:' + own) && !ids.includes(own)) ids.push(own);
+  }
+  if (def.only && !ids.includes(def.only)) ids.push(def.only);
+  return ids;
+}
+// Live chain state for the battle bar: count is the number the chain
+// is holding right now, live means payoffs are armed, hot means the
+// banner-grade version (burn chain ×2, white heat, combo) is on.
+function chainState() {
+  const c = G.combat;
+  if (!c) return {};
+  const own = G.run && G.run.conductor === 'mara' ? 'mara' : 'ash';
+  return {
+    burn: { count: c.burnsThisTurn, live: c.burnsThisTurn >= 1,
+      hot: c.burnsThisTurn >= 2, note: 'burns this turn' },
+    ember: { count: c.ember, live: c.ember >= 3, hot: c.ember >= 6,
+      note: c.ember >= 6 ? 'WHITE HEAT' : 'Ember held' },
+    thorns: { count: c.thorns, live: c.thorns >= 4, hot: c.thorns >= 8,
+      note: 'Thorns up' },
+    draw: { count: c.cardsPlayed, live: c.cardsPlayed >= 1,
+      hot: c.cardsPlayed >= 2,
+      note: c.cardsPlayed >= 2 ? 'COMBO live' : 'Echo live' },
+    [own]: own === 'ash'
+      ? { count: c.burnsThisTurn, live: c.burnsThisTurn >= 1,
+          hot: !!(c.powers.furnace_oath || c.powers.evercoal),
+          note: 'oath fed' }
+      : { count: c.cardsPlayed, live: c.cardsPlayed >= 1,
+          hot: !!(c.powers.magenta_scarf || c.powers.postmistress),
+          note: 'mail answered' },
+  };
+}
+function chainBarHtml() {
+  if (!G.combat) return '';
+  const state = chainState();
+  const own = G.run.conductor === 'mara' ? 'mara' : 'ash';
+  const chips = ['burn', 'ember', 'thorns', 'draw', own].map(id => {
+    const chain = CHAINS[id];
+    const s = state[id];
+    const arch = ARCHETYPES[chain.arch];
+    return '<span class="chain-chip' + (s.live ? ' chain-live' : '')
+      + (s.hot ? ' chain-hot' : '') + '" style="--chain:' + arch.main
+      + ';--chain-deep:' + arch.deep + '" title="' + esc(chain.label
+      + ' chain — feed: ' + chain.feed + ' · Power: ' + chain.power
+      + ' · gear: ' + chain.gear) + '">'
+      + chain.icon + ' ' + chain.label.split(' ')[0] + ' <b>×' + s.count + '</b>'
+      + (s.live ? '<small>' + esc(s.note) + '</small>' : '') + '</span>';
+  }).join('');
+  return '<div class="chain-bar" aria-label="Archetype chains">'
+    + '<span class="chain-bar-label">CHAINS</span>' + chips + '</div>';
+}
+// A hand card glows when playing it right now cashes a chain payoff:
+// Combo/Echo armed, a burn gate fed, Ember/thorns/block high enough
+// for the scaling strike. The badge names the chain it cashes.
+function cardPayoffLive(inst) {
+  const c = G.combat;
+  if (!c || c.burnMode) return null;
+  for (const [kind, n] of cardFx(inst)) {
+    if (kind.startsWith('combo') && c.cardsPlayed >= 2) return 'draw';
+    if (kind.startsWith('echo') && c.cardsPlayed >= 1) return 'draw';
+    if ((kind === 'burnScale' || kind.startsWith('burnGate'))
+      && c.burnsThisTurn >= 1) return 'burn';
+    if ((kind === 'emberGateVuln' || kind === 'emberGateDraw')
+      && c.ember >= n) return 'ember';
+    if ((kind.startsWith('spendEmber') || kind === 'emberDmg'
+      || kind === 'emberSmolder' || kind === 'emberBlock')
+      && c.ember >= 3) return 'ember';
+    if (kind === 'thornsStrike' && c.thorns >= 4) return 'thorns';
+    if (kind === 'blockStrike' && c.block >= 8) return 'thorns';
+    if (kind === 'handStrike' && c.hand.length >= 6) return 'draw';
+    if (kind.startsWith('turn') && c.turn >= 3) return 'draw';
+  }
+  return null;
+}
+// Deck composition: how many cards of each suit, which Powers are in
+// the deck, and which relics/potions plug into each chain — the build
+// read as a chart instead of a pile of card names.
+function gearChainIds(text, fx) {
+  const ids = [];
+  const kinds = (fx || []).map(row => row[0]);
+  for (const id of Object.keys(CHAIN_FX)) {
+    if (CHAIN_FX[id].some(k => kinds.includes(k))) ids.push(id);
+  }
+  const t = (text || '').toLowerCase();
+  if (/burn|furnace|coal|ash/.test(t) && !ids.includes('burn')) ids.push('burn');
+  if (/ember/.test(t) && !ids.includes('ember')) ids.push('ember');
+  if (/thorn/.test(t) && !ids.includes('thorns')) ids.push('thorns');
+  if (/draw/.test(t) && !ids.includes('draw')) ids.push('draw');
+  return ids;
+}
+function deckChainCounts() {
+  const counts = { burn: 0, ember: 0, thorns: 0, draw: 0,
+    block: 0, strike: 0, curse: 0 };
+  const powers = { burn: 0, ember: 0, thorns: 0, draw: 0 };
+  for (const inst of G.run.deck) {
+    const def = cardDef(inst);
+    counts[cardArchetype(def)] += 1;
+    if (def.type === 'power') {
+      for (const id of cardChainIds(def)) {
+        if (powers[id] !== undefined) powers[id] += 1;
+      }
+    }
+  }
+  const gear = { burn: 0, ember: 0, thorns: 0, draw: 0 };
+  for (const id of G.run.relics) {
+    const relic = RELIC_BY_ID[id];
+    for (const chainId of gearChainIds(relic.name + ' ' + relic.text,
+      relic.fx ? [relic.fx.slice(1)] : [])) gear[chainId] += 1;
+  }
+  for (const id of G.run.potions) {
+    const potion = POTION_BY_ID[id];
+    for (const chainId of gearChainIds(potion.name, potion.fx)) {
+      gear[chainId] += 1;
+    }
+  }
+  return { counts, powers, gear };
+}
+function deckChartHtml() {
+  const { counts, powers, gear } = deckChainCounts();
+  const total = Math.max(1, G.run.deck.length);
+  const own = G.run.conductor === 'mara' ? 'mara' : 'ash';
+  const rows = ['burn', 'ember', 'thorns', 'draw', 'block', 'strike']
+    .map(id => {
+      const arch = ARCHETYPES[id];
+      const pct = Math.round(counts[id] / total * 100);
+      const support = powers[id] !== undefined
+        ? ' · ' + powers[id] + ' Power · ' + gear[id] + ' gear' : '';
+      return '<div class="deck-chart-row"><span class="deck-chart-label"'
+        + ' style="color:' + arch.main + '">' + arch.label + '</span>'
+        + '<span class="deck-chart-track"><span class="deck-chart-fill"'
+        + ' style="width:' + pct + '%;background:' + arch.main + '"></span></span>'
+        + '<b>' + counts[id] + '</b><small>' + pct + '%' + support
+        + '</small></div>';
+    }).join('');
+  const chain = CHAINS[own];
+  return '<div class="deck-chart"><div class="deck-chart-head">'
+    + 'BUILD — ' + esc(archetypeLabel()) + '</div>' + rows
+    + '<p class="overlay-note">' + chain.icon + ' ' + chain.label
+    + ' chain: feed — ' + esc(chain.feed) + ' · Power: '
+    + esc(chain.power) + ' · gear: ' + esc(chain.gear) + '</p></div>';
+}
+// Reward/shop fit tag: a card that joins a chain the deck already
+// feeds (3+ of the suit, a matching Power, or the conductor's own)
+// says so on its face, so drafting builds a chain on purpose.
+function deckFitTag(inst) {
+  if (!G.run) return null;
+  const def = cardDef(inst);
+  const { counts, powers } = deckChainCounts();
+  const ids = cardChainIds(def).sort((a, b) =>
+    (b === G.run.conductor) - (a === G.run.conductor));
+  for (const id of ids) {
+    if (!CHAINS[id]) continue;
+    if (id === 'ash' || id === 'mara') {
+      if (G.run.conductor === id) return CHAINS[id].icon + ' FITS '
+        + CHAINS[id].label;
+      continue;
+    }
+    if (counts[id] >= 3 || powers[id] >= 1) {
+      return CHAINS[id].icon + ' FITS ' + CHAINS[id].label
+        + ' ×' + counts[id];
+    }
+  }
+  return null;
+}
+// Keyword chips: the mechanics on the face as icon + word pills, so a
+// reward choice reads in one glance. Derived from text and effect rows.
+const KEYWORD_CHIPS = [
+  ['Power', '◆', 'power'], ['Retain', '✋', 'retain'], ['Combo', '✦', 'combo'],
+  ['Echo', '◎', 'echo'], ['Departure', '🚂', 'departure'], ['Exhaust', '♨', 'exhaust'],
+  ['Smolder', '🔥', 'smolder'], ['Vulnerable', '◎', 'vuln'], ['Weak', '↓', 'weak'],
+  ['Thorns', '🌿', 'thorns'], ['Ember', '✺', 'ember'], ['Block', '🛡', 'block'],
+  ['Draw', '🂠', 'draw'], ['Heal', '✚', 'heal'], ['Strength', '💪', 'str'],
+  ['Dexterity', '🪶', 'dex'], ['energy', '⚡', 'energy'], ['Unplayable', '✕', 'curse'],
+];
+function cardKeywordChips(inst) {
+  const def = cardDef(inst);
+  const text = cardText(inst);
+  const chips = [];
+  for (const [word, icon, cls] of KEYWORD_CHIPS) {
+    if (text.includes(word)) chips.push([icon, word === 'energy' ? 'Energy' : word, cls]);
+    if (chips.length >= 3) break;
+  }
+  if (def.cost === 'X') chips.unshift(['X', 'X-Cost', 'xcost']);
+  if (def.retain && !chips.some(c => c[1] === 'Retain')) chips.unshift(['✋', 'Retain', 'retain']);
+  return chips.slice(0, 2).map(([icon, word, cls]) =>
+    '<span class="kw-chip kw-' + cls + '">' + icon + ' ' + word + '</span>').join('');
+}
 function cardArtSvg(def) {
   const motif = ART_MOTIFS[def.art] || ART_MOTIFS.flame;
+  const arch = ARCHETYPES[cardArchetype(def)];
   // Per-card accent: a hash of the id rotates the backdrop pattern and
   // spark positions, so two cards with one motif never look identical.
   let hash = 0;
@@ -323,12 +619,43 @@ function cardArtSvg(def) {
     backdrop = '<circle cx="' + (88 + shift % 18) + '" cy="16" r="17" fill="#fff7e8" opacity="0.35"/>'
       + '<path d="M0 72 L120 ' + (52 + shift % 16) + ' V80 H0Z" fill="#20102a" opacity="0.16"/>';
   }
+  // Gen25: the subject steps forward — an archetype sun-disc behind it,
+  // a ground shadow under it, sunburst rays and foil sparks on rares,
+  // and the motif itself scaled up inside the frame.
+  const disc = '<circle cx="60" cy="41" r="34" fill="' + arch.pale + '" opacity="0.5"/>'
+    + '<circle cx="60" cy="41" r="34" fill="none" stroke="' + arch.main
+    + '" stroke-width="3" opacity="0.65"/>';
+  let rays = '';
+  if (def.rarity === 'rare') {
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6 + (hash % 10) / 40;
+      rays += '<path d="M60 41 L' + Math.round(60 + Math.cos(a) * 58) + ' '
+        + Math.round(41 + Math.sin(a) * 44) + '" stroke="#fff3d6" stroke-width="'
+        + (i % 2 ? 3 : 6) + '" opacity="0.4" stroke-linecap="round"/>';
+    }
+  }
+  let foil = '';
+  if (def.rarity === 'rare' || def.rarity === 'uncommon') {
+    const n = def.rarity === 'rare' ? 5 : 3;
+    for (let i = 0; i < n; i++) {
+      const fx = 12 + ((hash >> (i * 4 + 2)) % 96);
+      const fy = 8 + ((hash >> (i * 6 + 5)) % 62);
+      foil += '<path d="M' + fx + ' ' + (fy - 5) + ' L' + (fx + 2) + ' ' + (fy - 1)
+        + ' L' + (fx + 6) + ' ' + fy + ' L' + (fx + 2) + ' ' + (fy + 1)
+        + ' L' + fx + ' ' + (fy + 5) + ' L' + (fx - 2) + ' ' + (fy + 1)
+        + ' L' + (fx - 6) + ' ' + fy + ' L' + (fx - 2) + ' ' + (fy - 1)
+        + 'Z" fill="#fff7e8" opacity="0.9"/>';
+    }
+  }
+  const shadow = '<ellipse cx="60" cy="74" rx="34" ry="6" fill="#20102a" opacity="0.3"/>';
+  const subject = '<g transform="translate(60 42) scale(1.12) translate(-60 -42)">'
+    + artShapeSvg(motif[0], motif[1], motif[2]) + '</g>';
   return '<svg viewBox="0 0 120 80" class="card-art-svg" role="img" aria-label="'
-    + esc(def.name) + ' artwork">' + backdrop
-    + artShapeSvg(motif[0], motif[1], motif[2]) + '</svg>';
+    + esc(def.name) + ' artwork">' + backdrop + rays + disc + shadow
+    + subject + foil + '</svg>';
 }
 // Relics and potions draw from the same motif skeleton as the cards:
-// one row per item, so all 66 relics and 30 potions get a unique drawn
+// one row per item, so all 132 relics and 60 potions get a unique drawn
 // icon in the top bar, the shop and the reward screen alike.
 const ITEM_MOTIFS = {
   brass_key: ['key', '#e8b93d', '#fff3d6'], iron_lantern: ['lantern', '#ffb35c', '#3a3a4a'],
@@ -381,6 +708,56 @@ const ITEM_MOTIFS = {
   ember_salts: ['jar', '#ff7a2a', '#ffd76a'], iron_broth: ['jar', '#8a92c2', '#ffb35c'],
   widow_wine: ['bottle', '#8a2a4a', '#d8d2e8'], dispatcher_drops: ['drop', '#425fa3', '#ffd76a'],
   terminus_tea: ['jar', '#3d6ea8', '#b8e8d8'], phoenix_ash: ['feather', '#ffd76a', '#c23d3d'],
+  // Gen19 relics: sixty-six more unique motif-and-colour rows.
+  ashen_locket: ['heart', '#7a6a8a', '#ffd76a'], boiler_ribbon: ['feather', '#c23d3d', '#fff3d6'],
+  coal_charm: ['coal', '#3a3a4a', '#ff9a2a'], signal_pin: ['pin', '#6fbf4a', '#2e2e3e'],
+  furnace_nail: ['rivet', '#c24e06', '#dfe6f2'], thorn_bead: ['beads', '#3d8a4a', '#c23d5a'],
+  dawn_candle: ['lantern', '#fff3d6', '#ff8ba0'], ticket_stub: ['ticket', '#d8d2e8', '#c23d3d'],
+  ash_pouch: ['bucket', '#7a6a8a', '#e8b93d'], iron_rivet: ['rivet', '#5a6a9a', '#ffd76a'],
+  ember_bead: ['beads', '#ff7a2a', '#2e2e3e'], soot_charm: ['orb', '#3a3a4a', '#b8d8f0'],
+  platform_bell: ['bell', '#425fa3', '#fff3d6'], coal_lamp: ['lantern', '#2e2e3e', '#ffb35c'],
+  ash_ribbon: ['feather', '#d8d2e8', '#8a5a2a'], furnace_bead: ['beads', '#c24e06', '#ffd76a'],
+  thorn_pin: ['pin', '#3d8a4a', '#ffd76a'], dawn_stub: ['ticket', '#ffb35c', '#8a2a4a'],
+  signal_charm: ['signal', '#6fbf4a', '#ffd76a'], ember_pin: ['pin', '#ff7a2a', '#fff3d6'],
+  ash_lantern: ['lantern', '#8a92c2', '#ffb35c'], coal_bead: ['beads', '#2e2e3e', '#ff7a2a'],
+  widow_bead: ['beads', '#5a4a7a', '#d8d2e8'], furnace_charm: ['flame', '#e84f8a', '#ffd76a'],
+  black_sun_shard: ['eclipse', '#2e2e3e', '#ff7a2a'], terminus_key: ['key', '#c23d3d', '#ffd76a'],
+  dawn_crown: ['crown', '#ffb35c', '#fff3d6'], ashen_aegis: ['shield', '#7a6a8a', '#dfe6f2'],
+  thorn_veil: ['veil', '#3d8a4a', '#ffb3c4'], furnace_heart: ['heart', '#ff7a2a', '#c23d3d'],
+  signal_scepter: ['signal', '#e8b93d', '#6fbf4a'], ember_mirror: ['mirror', '#ff9a2a', '#d8d2e8'],
+  smolder_crown: ['crown', '#7a6a8a', '#ffb35c'], dawn_astrolabe: ['astrolabe', '#ffb35c', '#425fa3'],
+  coal_crown: ['crown', '#2e2e3e', '#ff9a2a'], ashen_heart: ['heart', '#8a92c2', '#ff5a3d'],
+  golden_scuttle: ['bucket', '#e8b93d', '#8a5a2a'], phoenix_ember: ['phoenix', '#ff7a2a', '#c23d3d'],
+  extra_sack: ['bucket', '#3d8a6a', '#ffd76a'], boiler_heart: ['heart', '#c24e06', '#fff3d6'],
+  signal_heart: ['heart', '#6fbf4a', '#ffd76a'], furnace_bellows: ['bell', '#c24e06', '#ffd76a'],
+  ashen_bellows: ['bell', '#8a92c2', '#ffb35c'], dawn_bellows: ['bell', '#ffd76a', '#ff8ba0'],
+  thorn_heart: ['heart', '#3d8a4a', '#ff8ba0'], elite_lantern: ['lantern', '#e8b93d', '#c23d3d'],
+  warden_bell: ['bell', '#2e2e3e', '#ffd76a'], pilgrim_lantern: ['lantern', '#b8e8d8', '#8a5a2a'],
+  baron_ledger: ['book', '#e8b93d', '#2e2e3e'], dawn_ledger: ['book', '#ffb35c', '#425fa3'],
+  ashen_compass2: ['compass', '#8a92c2', '#c23d3d'], mail_bell: ['bell', '#e84f8a', '#fff3d6'],
+  coal_heart2: ['heart', '#3a3a4a', '#ff7a2a'], iron_heart: ['heart', '#5a6a9a', '#dfe6f2'],
+  dawn_heart: ['heart', '#ffd76a', '#ff8ba0'], signal_locket: ['heart', '#425fa3', '#6fbf4a'],
+  furnace_locket: ['heart', '#ff5a3d', '#ffd76a'], ash_shield: ['shield', '#d8d2e8', '#8a92c2'],
+  thorn_shield: ['shield', '#3d8a4a', '#ffd76a'], ember_shield: ['shield', '#ff7a2a', '#ffd76a'],
+  dawn_shield: ['shield', '#ffd76a', '#ff8ba0'], signal_shield: ['shield', '#425fa3', '#6fbf4a'],
+  coal_shield: ['shield', '#2e2e3e', '#ff9a2a'], ashen_shield: ['shield', '#7a6a8a', '#e8b93d'],
+  widow_lantern: ['lantern', '#5a4a7a', '#d8d2e8'], last_signal_bell: ['bell', '#6fbf4a', '#2e2e3e'],
+  // Gen20 potions: thirty more unique motif-and-colour rows.
+  cinder_phial: ['bottle', '#e84f2a', '#2e2e3e'], rivet_broth: ['jar', '#5a6a9a', '#ffb35c'],
+  whistle_syrup: ['bottle', '#c23d3d', '#fff3d6'], dawn_water: ['drop', '#ffb35c', '#5ab8e8'],
+  anvil_tonic: ['bottle', '#3a3a4a', '#e8b93d'], ghost_oil: ['drop', '#d8d2e8', '#3d8a6a'],
+  ledger_ink: ['jar', '#2e2e3e', '#f0d9a0'], magma_cup: ['jar', '#ff5a3d', '#ffd76a'],
+  briar_cordial: ['bottle', '#3d8a4a', '#ff8ba0'], flare_water: ['bottle', '#ff8c2e', '#425fa3'],
+  second_wind: ['spark', '#b8d8f0', '#fff3d6'], soot_bomb: ['spark', '#3a3a4a', '#7a6a8a'],
+  honey_ember: ['jar', '#e8b93d', '#ff7a2a'], iron_wine: ['bottle', '#8a92c2', '#8a2a4a'],
+  signal_flare: ['flare', '#6fbf4a', '#ffd76a'], midnight_tea: ['jar', '#3a3a5e', '#e84f8a'],
+  furnace_wine: ['bottle', '#c24e06', '#8a2a4a'], glasshouse_dew: ['drop', '#b8e8d8', '#5ab8e8'],
+  coal_liqueur: ['bottle', '#2e2e3e', '#e84f8a'], postmans_flask: ['bottle', '#8a5a2a', '#b8d8f0'],
+  ashen_vinegar: ['bottle', '#7a6a8a', '#dfe6f2'], boiler_broth: ['jar', '#b87333', '#ffd76a'],
+  thorn_honey: ['jar', '#3d8a4a', '#e8b93d'], dawn_coffee: ['jar', '#6e3a1a', '#ffb35c'],
+  ember_honey: ['jar', '#ff9a2a', '#e8b93d'], rivet_wine: ['bottle', '#5a6a9a', '#ff8ba0'],
+  black_sun_drops: ['eclipse', '#2e2e3e', '#e8b93d'], terminus_broth: ['jar', '#c23d3d', '#fff3d6'],
+  widow_tea: ['jar', '#5a4a7a', '#ff8ba0'], phoenix_broth: ['phoenix', '#ffd76a', '#ff7a2a'],
 };
 function itemIconSvg(item) {
   const motif = ITEM_MOTIFS[item.id] || ['flame', '#ff7a2a', '#ffd76a'];
@@ -412,6 +789,10 @@ const KEYWORD_HELP = [
   ['your Thorns', 'Thorns scaling: reads your current Thorns — stack the hedge, then lash.'],
   ['in your hand', 'Hand scaling: a fat hand hits harder; draw before you swing.'],
   ['Block', 'Block: absorbs attack damage. It resets at the start of your turn.'],
+  ['Spend all Ember', 'Spend: cashes in every Ember at once — the fire goes out, the blow lands.'],
+  ['your Block', 'Block scaling: reads your current Block — wall up first, then strike.'],
+  ['Ember is', 'Gate: pays out only if your Ember is already that high.'],
+  ['burned a card this turn', 'Gate: pays out only if you fed the furnace this turn.'],
 ];
 function cardTitle(inst) {
   const def = cardDef(inst);
@@ -423,7 +804,10 @@ function cardTitle(inst) {
     + (help.length ? '\n' + help.join('\n') : '')
     + '\nOr burn it: +1 energy, +1 Ember, gone this battle.';
 }
-function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 function cardHtml(inst, opts) {
   const o = opts || {};
   const def = cardDef(inst);
@@ -431,8 +815,14 @@ function cardHtml(inst, opts) {
   const afford = !G.combat || G.combat.burnMode
     || (def.type !== 'curse' && (def.cost === 'X' ? G.combat.energy >= 1
       : def.cost <= G.combat.energy));
-  const cls = ['card', 'rarity-' + def.rarity, 'type-' + def.type,
+  const arch = cardArchetype(def);
+  // Gen29: a hand card whose chain payoff is armed right now glows in
+  // its chain colour and wears the badge; reward cards wear a fit tag.
+  const payoff = o.inHand ? cardPayoffLive(inst) : null;
+  const cls = ['card', 'rarity-' + def.rarity, 'type-' + def.type, 'arch-' + arch,
+    def.only ? 'only-' + def.only : '', inst.up ? 'card-upgraded' : '',
     playable && afford ? 'playable' : '', playable && !afford ? 'unaffordable' : '',
+    payoff ? 'card-chain-live chain-glow-' + payoff : '',
     G.combat && G.combat.burnMode && o.inHand ? 'burnable' : '', o.extraClass || ''].join(' ');
   const style = o.style ? ' style="' + o.style + '"' : '';
   const click = o.onclick ? ' onclick="' + o.onclick + '"' : '';
@@ -442,11 +832,18 @@ function cardHtml(inst, opts) {
   return '<button type="button" class="' + cls + '"' + style + click
     + ' title="' + esc(cardTitle(inst)) + '" aria-label="' + esc(cardTitle(inst)) + '">'
     + '<span class="card-cost">' + def.cost + '</span>'
+    + (def.only ? '<span class="card-only-tag">'
+      + (def.only === 'ash' ? 'ASH' : 'MARA') + '</span>' : '')
     + (G.combat && G.combat.burnMode && o.inHand ? '<span class="card-burn-tag">🔥 BURN +1⚡</span>' : '')
+    + (payoff ? '<span class="card-chain-tag chain-tag-' + payoff + '">'
+      + CHAINS[payoff].icon + ' CHAIN LIVE</span>' : '')
+    + (o.fitTag ? '<span class="card-fit-tag">' + esc(o.fitTag) + '</span>' : '')
     + '<span class="card-name">' + esc(cardName(inst)) + '</span>'
     + '<span class="card-art art-' + def.type + '">' + cardArtSvg(def) + '</span>'
-    + '<span class="card-type">' + def.type.toUpperCase() + ' · ' + rarityMark + ' '
+    + '<span class="card-type"><span class="arch-tag arch-tag-' + arch + '">'
+    + ARCHETYPES[arch].label + '</span> ' + def.type.toUpperCase() + ' · ' + rarityMark + ' '
     + def.rarity.toUpperCase() + '</span>'
+    + '<span class="card-kw">' + cardKeywordChips(inst) + '</span>'
     + '<span class="card-text' + (cardText(inst).length > 52 ? ' card-text-long' : '')
     + '">' + esc(cardText(inst)) + '</span>'
     + '</button>';
@@ -517,6 +914,7 @@ function deckViewHtml() {
   return '<div class="overlay" onclick="toggleDeckView()"><div class="overlay-panel" onclick="event.stopPropagation()">'
     + '<h2>Your deck — ' + G.run.deck.length + ' cards</h2>'
     + '<p class="overlay-note">Every card can be played, or burned in the furnace for +1 energy and +1 Ember.</p>'
+    + deckChartHtml()
     + cardGridHtml(G.run.deck)
     + '<button class="big-button" onclick="toggleDeckView()">Back to the train (Esc)</button>'
     + '</div></div>';
@@ -537,6 +935,7 @@ function menuHtml() {
     + ' · Floor ' + (G.run ? Math.max(1, G.run.floor) : 1) + '/15</p>'
     + '<div class="menu-buttons">'
     + '<button class="big-button" onclick="toggleMenu()">▶ Resume (Esc)</button>'
+    + '<button class="ghost-button" onclick="openCodex()">📖 Codex — cards, foes, relics, keywords</button>'
     + '<button class="ghost-button" onclick="toggleMute()">' + (muted ? '🔇 Sound: off' : '🔊 Sound: on') + ' (M)</button>'
     + '<button class="ghost-button" onclick="startNewRun()">↻ Restart — new run</button>'
     + '<button class="ghost-button" onclick="abandonRun()">✕ Abandon run — back to title</button>'
@@ -548,5 +947,5 @@ function menuHtml() {
 function anyOverlayOpen() { return G.showDeck || G.pileView || G.menuOpen; }
 function floatersHtml() {
   return G.floaters.map(f => '<div class="floater ' + f.cls + (G.shotMode ? ' floater-static' : '')
-    + '" style="left:' + f.x + '%;top:' + f.y + '%">' + esc(f.text) + '</div>').join('');
+    + '" style="left:' + f.x + '%;top:' + f.y + '%;--dx:' + (f.dx || 0) + 'px">' + esc(f.text) + '</div>').join('');
 }

@@ -19,40 +19,63 @@ trains — and your predecessor, still on duty, punching tickets for it.
 
 ## What's inside
 
-- **2 conductors, 160 cards** — different starting decks, relics and
+- **2 conductors, 320 cards** — different starting decks, relics and
   passives over one shared pool of attacks, skills, persistent Powers
   (trigger every turn or on every burn), X-cost finishers, Retain, Combo,
-  Echo and Departure cards (Departure scales with the battle clock),
-  twelve conductor-only cards offered only to their conductor, and 3 curses
-  the line forces into your deck; four archetypes (burn, Ember, Thorns,
-  draw), every card upgradeable, keywords explained on hover
-- **50 foes** — 38 line-haunters in three act pools, 10 elites and 2 bosses
-  that change phase at half health (new intents, a summon), each with a
-  readable intent shown above its head before it strikes
-- **66 relics** (some only from elites, shops, events or treasure),
-  **36 station events, 30 potions** — events chain: a ticket taken from
+  Echo, Departure (scales with the battle clock), spend-the-fire and
+  block-strike cards, twenty-four conductor-only cards offered only to
+  their conductor, and 6 curses
+  the line forces into your deck; four archetype chains (burn, Ember,
+  Thorns, draw) plus each conductor's own — Ash's Oath, Mara's Night
+  Mail — with a live chain bar in battle, hand cards glowing CHAIN LIVE
+  the moment their payoff is armed, a deck-build chart, and reward cards
+  tagged when they fit your chain; every card upgradeable, keywords
+  explained on hover
+- **100 foes** — 82 line-haunters in three act pools, 16 elites and 2 bosses
+  with three phases each (half health, then quarter: new intents, a summon,
+  a ward of Block), signature intents only they speak — the Terminus
+  collects its Final Toll in damage and curses, the Black Sun Engine
+  devours your Ember to grow — bosses that talk through the fight, read
+  your fire and your wounds, and enrage if you stall; every intent shown
+  above its head before it strikes, phase thresholds ticked on the HP bar
+- **132 relics** (some only from elites, shops, events or treasure),
+  **72 station events, 60 potions** — events chain: a ticket taken from
   the ash child, a bribe stamped on your hand, a signal repaired, all
   change what later stations offer you
 - **A 15-floor branching map** of rooms — battles, elites, rest sites, shops,
   events, treasure — across three acts (ash flats, rust yards, black
   terminus), ending at the boss chosen and foreshadowed from departure:
   THE ASHEN TERMINUS or THE BLACK SUN ENGINE
-- **A story** told in skippable interludes: the opening departure, act
-  transitions, the Ashen Conductor who wore your job before you, boss
-  confrontations, and endings with a full run ledger (floors, battles,
-  foes slain, cards burned and played, deck, relics, seed, time)
+- **A story with a full arc**, told in skippable interludes: each
+  conductor has a private reason down the line (Ash has kept one fire
+  lit since childhood; Mara carries a letter addressed to the Terminus
+  itself), the boss chosen at departure is foreshadowed through both
+  act transitions, the predecessor still on duty is revealed at floor
+  15, seventeen chained station choices are read back in the ending —
+  "the line remembers" — and victory, defeat-by-act and conductor
+  codas close over a graded settlement — S–D run grade, an epitaph
+  written from the run's own numbers, and a full ledger (damage dealt
+  and taken, biggest hit, elites slain, potions drunk, turns, stations
+  visited, deck, relics, seed, time) with a permanent career record
 - Card rewards (choose 1 of 3, or 4 with the Coal Tax Stamp), gold, shops
   with card removal, rest-site
-  healing and forging, a first-battle tutorial, save-and-resume between
-  rooms, synthesized WebAudio sound, keyboard play
+  healing and forging, an eight-beat first-ride tutorial (intents,
+  burning, chains, potions, the map, the reward choice; replayable from
+  the title screen), save-and-resume between
+  rooms, a layered synthesized WebAudio furnace (ambient fire bed,
+  graded impacts, chain-pitched burns, boss roars; M mutes), keyboard play
   (1–9 play a card, B burn mode, E end turn), visible focus and
   rarity shown as word and shape, never colour alone
 - **Ascension 1–5** unlocked by beating the line (heavier foes, sharper
   teeth, thicker elites, a cursed ticket, the deep line), a **daily seed**
-  every conductor shares, a **bestiary** of all 50 foes with their intent
-  cycles, and a shareable run ledger you can copy at the ending
+  every conductor shares, a **searchable codex** of the whole line —
+  320 cards, 100 foes with intent cycles, 132 relics, 72 events,
+  60 potions and the keyword dictionary, openable from the title
+  counts or the pause menu — and a one-tap shareable run ledger at the
+  ending (native share sheet, clipboard fallback), with the next
+  Ascension rung rideable straight from the victory screen
 - Card, relic and potion art is drawn SVG — one shared skeleton, a motif
-  per item, a per-item accent, so all 160 cards, 66 relics and 30 potions
+  per item, a per-item accent, so all 320 cards, 132 relics and 60 potions
   look different and match the hand-drawn foes and both conductors
 
 ## Play
@@ -62,9 +85,9 @@ no dependencies — plain static files.
 
 ## Structure
 
-- `game/src/data-cards.js` — the 160-card pool and 2 conductors as data
-- `game/src/data-foes.js` — the 50 foes, act pools and boss phases
-- `game/src/data-world.js` — 66 relics, 36 events, 30 potions
+- `game/src/data-cards.js` — the 320-card pool and 2 conductors as data
+- `game/src/data-foes.js` — the 100 foes, act pools and boss phases
+- `game/src/data-world.js` — 132 relics, 72 events, 60 potions
 - `game/src/story.js` — opening, act interludes, boss confrontations,
   chained events, endings, tutorial, all as data
 - `game/src/engine-combat.js` — turns, energy, burning, damage maths

@@ -1,11 +1,17 @@
 // EMBERLINE — a roguelike deckbuilder aboard the last ember train.
-// 2 conductors, 160 cards, 50 foes, 66 relics, 36 chained events,
-// 30 potions, 15 floors, 3 acts, 2 bosses. The ash took the sun a century
+// 2 conductors, 320 cards, 100 foes, 132 relics, 72 chained events,
+// 60 potions, 15 floors, 3 acts, 2 bosses. The ash took the sun a century
 // ago; Ash starts hot with Ember, Mara of the Night Mail is thorned and
 // card-hungry — both climb to break the station that eats trains.
 // Hook: every card in hand can be played, or burned in the furnace
-// for +1 energy and +1 Ember. Story interludes, a first-battle tutorial,
-// save-and-resume, Ascension 1-5, a daily seed, a 50-foe bestiary and a
+// for +1 energy and +1 Ember. Four archetype chains plus each
+// conductor's own, a live chain bar, CHAIN LIVE hand glow, a deck-build
+// chart and reward fit tags. A full story arc — two conductor arcs,
+// a boss foreshadowed from departure, a predecessor revealed at floor
+// 15, seventeen chained choices echoed in the ending — plus an
+// eight-beat first-ride tutorial, save-and-resume, Ascension 1-5, a
+// daily seed, a searchable codex of every card, foe, relic, event,
+// potion and keyword, and a
 // shareable ending ledger included. This program hands the
 // game in: it copies game/ and screenshots/ to the output directory and
 // writes dossier.json

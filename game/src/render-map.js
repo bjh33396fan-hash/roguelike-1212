@@ -1,7 +1,9 @@
 // ROLE: every non-battle screen of EMBERLINE — title over the same big
 // train as the battle screen (2 conductors to choose from, Ascension
-// ladder, daily seed, bestiary entry), the 50-foe bestiary with intent
-// cycles, story interlude cards,
+// ladder, daily seed, and count chips that open the codex), the full
+// searchable codex — 320 cards, 100 foes with intent cycles, 132
+// relics, 72 events, 60 potions and the keyword dictionary — story
+// interlude cards,
 // the 15-floor map of rooms on rails ending at the foreshadowed boss,
 // card rewards, rest, shop, chained events, and endings with the full
 // shareable run ledger.
@@ -35,9 +37,25 @@ function titleHtml() {
       + '<small class="conductor-passive">' + esc(c.passive) + '</small>'
       + '</span></button>').join('')
     + '</div>';
+  const career = loadCareer();
+  const careerHtml = career.runs > 0
+    ? '<p class="career-line">📒 Career: ' + career.runs + ' runs · '
+      + career.wins + ' dawns · best floor ' + career.bestFloor + '/15 · '
+      + career.burns + ' cards burned · ' + career.foes + ' foes slain'
+      + (career.dailyDate === dailySeed()
+        ? ' · today\'s daily: ' + (career.dailyWon ? '☀ freed the line'
+          : 'best floor ' + career.dailyBest + '/15') : '')
+      + '</p>'
+    : '';
   const continueBtn = save
-    ? '<button class="big-button start-button" onclick="continueRun()">▶ Continue — floor '
-      + Math.max(1, save.run.floor) + '/15 · HP ' + save.run.hp + '/' + save.run.maxHp + '</button>'
+    ? '<button class="big-button start-button" onclick="continueRun()">▶ Continue — '
+      + esc(conductorById(save.run.conductor || 'ash').name)
+      + ' · floor ' + Math.max(1, save.run.floor) + '/15 · HP '
+      + save.run.hp + '/' + save.run.maxHp
+      + (save.run.ascension ? ' · Asc ' + save.run.ascension : '')
+      + (save.run.daily ? ' · ☀ daily' : '') + '</button>'
+      + '<button class="ghost-button title-ghost" onclick="abandonSavedRun()">'
+      + '✕ Abandon saved train</button>'
     : '';
   return '<div class="title-screen">'
     + '<div class="title-backdrop">' + trainBackdropSvg() + '</div>'
@@ -49,17 +67,29 @@ function titleHtml() {
     + 'or burned in the furnace for energy and Ember. Climb 15 floors of rooms and break '
     + 'the station that eats trains, or become the next name on its boards.</p>'
     + '<div class="title-counts">' + CONDUCTORS.length + ' CONDUCTORS · '
-    + CARD_POOL.length + ' CARDS · ' + FOE_POOL.length
-    + ' FOES · ' + RELIC_POOL.length + ' RELICS · ' + EVENT_POOL.length
-    + ' EVENTS · ' + POTION_POOL.length + ' POTIONS · ' + MAP_FLOORS + ' FLOORS · '
+    + MAP_FLOORS + ' FLOORS · '
     + FOE_POOL.filter(f => f.tier === 'boss').length + ' BOSSES</div>'
+    // Gen31 title architecture: the counts ARE the codex doors — every
+    // number on the title screen opens its own searchable shelf.
+    + '<div class="title-codex-row" role="navigation" aria-label="Codex">'
+    + [['cards', '🃏', CARD_POOL.length + ' CARDS'],
+       ['foes', '👹', FOE_POOL.length + ' FOES'],
+       ['relics', '🏮', RELIC_POOL.length + ' RELICS'],
+       ['events', '❓', EVENT_POOL.length + ' EVENTS'],
+       ['potions', '🧴', POTION_POOL.length + ' POTIONS'],
+       ['keywords', '📖', 'KEYWORDS']]
+      .map(([tab, icon, label]) => '<button class="title-codex-chip" '
+        + 'onclick="openCodex(\'' + tab + '\')">' + icon + ' ' + label + '</button>').join('')
+    + '</div>'
     + conductorHtml
     + ascHtml
     + '<div class="title-actions">' + continueBtn
     + '<button class="big-button start-button" onclick="startNewRun()">▶ '
     + (save ? 'New run — abandon the saved train' : 'Board the train') + '</button>'
     + '<button class="ghost-button title-ghost" onclick="startDailyRun()">☀ Daily seed ' + dailySeed() + '</button>'
-    + '<button class="ghost-button title-ghost" onclick="openBestiary()">📖 Bestiary — ' + FOE_POOL.length + ' foes</button></div>'
+    + '<button class="ghost-button title-ghost" onclick="replayTutorial()">🎓 '
+    + (G.tutorialDone ? 'Replay tutorial' : 'Tutorial on first ride ✓') + '</button></div>'
+    + careerHtml
     + '<p class="title-keys">Mouse: click cards, foes and rooms · Keys: 1–9, 0 play · B burn · E end turn · ←/→ target · A/S/D potions · Esc menu'
     + (save ? ' · your run is saved between rooms' : '') + '</p>'
     + '</div></div>';
@@ -80,33 +110,132 @@ function foeIntentCycle(def) {
     if (m.kind === 'buff') return '▲ +' + m.n + ' STR';
     if (m.kind === 'weak') return '▼ ' + m.n + ' WEAK';
     if (m.kind === 'curse') return '☠ CURSE ×' + m.n;
+    if (m.kind === 'toll') return '🎟 TOLL ' + m.n + ' + CURSE';
+    if (m.kind === 'devour') return '☀ DEVOUR ' + m.n + ' EMBER';
     return '◆ ' + m.n + ' VULN';
   }).join(' → ');
 }
-function bestiaryHtml() {
+// Gen31: the full codex — every shelf of the line in one searchable
+// place. Counts come from the data tables, search matches name and
+// rules text, and each tab carries its own filter chips.
+const CODEX_TABS = [
+  ['cards', '🃏 CARDS', () => CARD_POOL.length],
+  ['foes', '👹 FOES', () => FOE_POOL.length],
+  ['relics', '🏮 RELICS', () => RELIC_POOL.length],
+  ['events', '❓ EVENTS', () => EVENT_POOL.length],
+  ['potions', '🧴 POTIONS', () => POTION_POOL.length],
+  ['keywords', '📖 KEYWORDS', () => KEYWORD_HELP.length + Object.keys(CHAINS).length],
+];
+const CODEX_FILTERS = {
+  cards: [['all', 'All'], ['attack', 'Attacks'], ['skill', 'Skills'],
+    ['power', 'Powers'], ['curse', 'Curses'], ['ash', 'Ash only'], ['mara', 'Mara only']],
+  foes: [['all', 'All'], ['normal', 'Line-haunters'], ['elite', 'Elites'], ['boss', 'Bosses']],
+  relics: [['all', 'All'], ['any', 'Anywhere'], ['elite', 'Elites'],
+    ['shop', 'Shops'], ['treasure', 'Treasure'], ['event', 'Events']],
+  events: [['all', 'All stations']],
+  potions: [['all', 'All bottles']],
+  keywords: [['all', 'All words']],
+};
+function codexMatch(haystack) {
+  const q = (G.codexQuery || '').trim().toLowerCase();
+  return !q || haystack.toLowerCase().includes(q);
+}
+function codexCardsHtml() {
+  const f = G.codexFilter;
+  const pool = CARD_POOL.filter(def =>
+    (f === 'all' || def.type === f || def.only === f)
+    && codexMatch(def.name + ' ' + def.text + ' ' + def.type + ' ' + def.rarity));
+  return { count: pool.length, html: '<div class="codex-card-grid">'
+    + pool.map(def => cardHtml(makeCardInstance(def.id, false),
+      { playable: false, extraClass: 'card-small' })).join('') + '</div>' };
+}
+function codexFoesHtml() {
   const order = { normal: 0, elite: 1, boss: 2 };
-  const foes = FOE_POOL.slice().sort((a, b) => order[a.tier] - order[b.tier]);
-  const cards = foes.map(def =>
-    '<div class="bestiary-card tier-' + def.tier + '">'
-    + '<div class="bestiary-art">' + foeArtSvg(def) + '</div>'
-    + '<b>' + esc(def.name) + '</b>'
-    + '<small class="bestiary-act">' + foeActLabel(def) + ' · ' + def.hp + ' HP</small>'
-    + '<small class="bestiary-intents">' + foeIntentCycle(def) + '</small>'
-    + (BOSS_PHASES[def.id]
-      ? '<small class="bestiary-phase">At half health: ' + BOSS_PHASES[def.id].name + '</small>' : '')
-    + '</div>').join('');
+  const foes = FOE_POOL.slice().sort((a, b) => order[a.tier] - order[b.tier])
+    .filter(def => (G.codexFilter === 'all' || def.tier === G.codexFilter)
+      && codexMatch(def.name + ' ' + foeActLabel(def) + ' ' + foeIntentCycle(def)));
+  return { count: foes.length, html: '<div class="bestiary-grid">'
+    + foes.map(def =>
+      '<div class="bestiary-card tier-' + def.tier + '">'
+      + '<div class="bestiary-art">' + foeArtSvg(def) + '</div>'
+      + '<b>' + esc(def.name) + '</b>'
+      + '<small class="bestiary-act">' + foeActLabel(def) + ' · ' + def.hp + ' HP</small>'
+      + '<small class="bestiary-intents">' + foeIntentCycle(def) + '</small>'
+      + (BOSS_PHASES[def.id]
+        ? '<small class="bestiary-phase">Half health: ' + BOSS_PHASES[def.id].name
+          + ' · Quarter: ' + BOSS_PHASES[def.id].phase3.name + '</small>' : '')
+      + '</div>').join('') + '</div>' };
+}
+function codexItemsHtml(pool, kind) {
+  const items = pool.filter(item =>
+    (kind !== 'relics' || G.codexFilter === 'all' || item.source === G.codexFilter)
+    && codexMatch(item.name + ' ' + item.text));
+  return { count: items.length, html: '<div class="codex-item-grid">'
+    + items.map(item => '<div class="codex-item">'
+      + '<span class="codex-item-icon">' + itemIconSvg(item) + '</span>'
+      + '<span class="codex-item-body"><b>' + esc(item.name) + '</b>'
+      + (kind === 'relics' ? '<small class="codex-item-source">'
+        + esc({ any: 'found anywhere', elite: 'elite reward', shop: 'shop shelf',
+          treasure: 'treasure room', event: 'station event' }[item.source] || item.source)
+        + '</small>' : '')
+      + '<small>' + esc(item.text) + '</small></span></div>').join('') + '</div>' };
+}
+function codexEventsHtml() {
+  const events = EVENT_POOL.filter(ev =>
+    codexMatch(ev.title + ' ' + ev.body + ' ' + ev.a.label + ' ' + ev.b.label));
+  return { count: events.length, html: '<div class="codex-event-grid">'
+    + events.map(ev => '<div class="codex-event"><b>❓ ' + esc(ev.title) + '</b>'
+      + '<p>' + esc(ev.body) + '</p>'
+      + '<small>① ' + esc(ev.a.label) + '</small>'
+      + '<small>② ' + esc(ev.b.label) + '</small></div>').join('') + '</div>' };
+}
+function codexKeywordsHtml() {
+  const words = KEYWORD_HELP.filter(([word, line]) => codexMatch(word + ' ' + line));
+  const chains = Object.values(CHAINS)
+    .filter(c => codexMatch(c.label + ' ' + c.feed + ' ' + c.power + ' ' + c.gear));
+  return { count: words.length + chains.length,
+    html: '<div class="codex-chain-grid">'
+      + chains.map(c => '<div class="codex-chain"><b>' + c.icon + ' ' + c.label
+        + ' CHAIN</b><small>Feed it: ' + esc(c.feed) + '</small>'
+        + '<small>Powers: ' + esc(c.power) + '</small>'
+        + '<small>Gear: ' + esc(c.gear) + '</small></div>').join('') + '</div>'
+      + '<div class="codex-word-grid">'
+      + words.map(([, line]) => '<div class="codex-word">' + esc(line) + '</div>').join('')
+      + '</div>' };
+}
+function codexHtml() {
+  const tab = G.codexTab || 'cards';
+  if (!G.codexFilter) G.codexFilter = 'all';
+  const shelf = { cards: codexCardsHtml, foes: codexFoesHtml,
+    relics: () => codexItemsHtml(RELIC_POOL, 'relics'),
+    potions: () => codexItemsHtml(POTION_POOL, 'potions'),
+    events: codexEventsHtml, keywords: codexKeywordsHtml }[tab]();
+  const total = CODEX_TABS.find(([id]) => id === tab)[2]();
+  const tabs = CODEX_TABS.map(([id, label, count]) =>
+    '<button class="codex-tab' + (id === tab ? ' codex-tab-picked' : '')
+    + '" onclick="codexTab(\'' + id + '\')">' + label + ' ' + count() + '</button>').join('');
+  const filters = (CODEX_FILTERS[tab] || []).map(([id, label]) =>
+    '<button class="codex-filter' + (id === G.codexFilter ? ' codex-filter-picked' : '')
+    + '" onclick="codexFilter(\'' + id + '\')">' + label + '</button>').join('');
   return '<div class="title-screen bestiary-screen">'
     + '<div class="title-backdrop">' + trainBackdropSvg() + '</div>'
-    + '<div class="bestiary-panel" role="dialog" aria-label="Bestiary">'
-    + '<h2 class="bestiary-title">📖 BESTIARY — ' + FOE_POOL.length + ' HAUNTERS OF THE LINE</h2>'
-    + '<p class="bestiary-sub">' + foesOfTier('normal').length
-    + ' line-haunters across three acts · ' + foesOfTier('elite').length
-    + ' elites · ' + foesOfTier('boss').length + ' bosses that change '
-    + 'phase at half health. Intents cycle in the order shown — plan around them, then burn.</p>'
-    + '<div class="bestiary-grid">' + cards + '</div>'
-    + '<button class="big-button" onclick="closeBestiary()">Back to the platform (Esc)</button>'
+    + '<div class="bestiary-panel codex-panel" role="dialog" aria-label="Codex">'
+    + '<h2 class="bestiary-title">📖 CODEX OF THE LINE</h2>'
+    + '<p class="bestiary-sub">' + CARD_POOL.length + ' cards · ' + FOE_POOL.length
+    + ' foes · ' + RELIC_POOL.length + ' relics · ' + EVENT_POOL.length + ' events · '
+    + POTION_POOL.length + ' potions — every shelf searchable, every intent in the open. '
+    + 'Showing ' + shelf.count + ' of ' + total + '.</p>'
+    + '<div class="codex-tabs" role="tablist">' + tabs + '</div>'
+    + '<div class="codex-tools"><input id="codex-search" type="search" '
+    + 'placeholder="Search name or rules text…" aria-label="Search the codex" '
+    + 'value="' + esc(G.codexQuery || '') + '" oninput="codexSearch(this.value)">'
+    + '<span class="codex-filters">' + filters + '</span></div>'
+    + (shelf.count ? shelf.html
+      : '<p class="codex-empty">Nothing on this shelf matches — clear the search.</p>')
+    + '<button class="big-button" onclick="closeBestiary()">Back (Esc)</button>'
     + '</div></div>';
 }
+function bestiaryHtml() { G.codexTab = 'foes'; return codexHtml(); }
 // A story beat between rooms: kicker, title, a few short paragraphs and
 // one button onward. Skippable in one click, never a wall of text.
 function storyHtml() {
@@ -160,7 +289,10 @@ function mapHtml() {
     node.next.forEach(j => {
       const b = nodePosition(r.map[f + 1][j], r.map[f + 1].length);
       const walked = r.visited.includes(node.floor + ':' + node.col) && r.visited.includes((f + 2) + ':' + j);
-      lines += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" class="map-line' + (walked ? ' map-line-walked' : '') + '"/>';
+      const isNext = r.pos && r.pos.floor === node.floor && r.pos.col === node.col;
+      const cls = walked ? 'map-line map-line-walked' : isNext ? 'map-line map-line-next' : 'map-line';
+      if (walked || isNext) lines += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" class="map-line-glow"/>';
+      lines += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" class="' + cls + '"/>';
     });
   }));
   let nodes = '';
@@ -175,47 +307,67 @@ function mapHtml() {
       + ' aria-label="Floor ' + node.floor + ', ' + NODE_NAMES[node.type]
       + (canGo ? ', reachable' : done ? ', visited' : '') + '"'
       + (canGo ? ' onclick="enterNodeByKey(' + node.floor + ',' + node.col + ')"' : ' disabled') + '>'
-      + NODE_ICONS[node.type] + '<small>' + node.floor + '</small></button>';
+      + '<span class="node-icon">' + NODE_ICONS[node.type] + '</span><small>' + node.floor + '</small>'
+      + (isHere ? '<span class="node-tag tag-here">🚂 YOU ARE HERE</span>'
+        : canGo ? '<span class="node-tag tag-next">' + NODE_NAMES[node.type].toUpperCase() + ' →</span>'
+        : node.type === 'boss' ? '<span class="node-tag tag-boss">FLOOR 15 · BOSS</span>' : '')
+      + '</button>';
   }));
   const bossName = FOE_BY_ID[r.bossId].name;
   const actName = ['ACT I · THE ASH FLATS', 'ACT II · THE RUST YARDS', 'ACT III · THE BLACK TERMINUS'][r.act - 1];
+  const legend = [['⚔', 'BATTLE'], ['💀', 'ELITE'], ['🔥', 'REST'], ['🪙', 'SHOP'],
+    ['❓', 'EVENT'], ['🎁', 'TREASURE'], ['👹', 'BOSS']]
+    .map(x => '<span class="legend-chip">' + x[0] + ' ' + x[1] + '</span>').join('');
   return topBarHtml()
     + '<div class="map-screen"><div class="map-head"><h2>🗺 The line ahead — 15 floors to ' + bossName + '</h2>'
-    + '<p>' + actName + ' · pick a glowing room. ⚔ battle · 💀 elite · 🔥 rest · 🪙 shop · ❓ event · 🎁 treasure · 👹 '
-    + bossName + ' ends the run</p></div>'
-    + '<div class="map-board">' + mapRailsSvg()
+    + '<p class="map-actline">' + actName + ' · pick a glowing room</p>'
+    + '<div class="map-legend-row">' + legend + '</div></div>'
+    + '<div class="map-board"><div class="act-band band-3"></div><div class="act-band band-2"></div><div class="act-band band-1"></div>'
+    + mapRailsSvg()
     + '<svg class="map-svg" viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + '</svg>' + nodes
-    + '<div class="map-sign sign-act1">🚂 ACT I · ASH FLATS</div>'
-    + '<div class="map-sign sign-act2">ACT II · RUST YARDS</div>'
-    + '<div class="map-sign sign-act3">ACT III · BLACK TERMINUS</div>'
-    + '<div class="map-legend">' + bossName + ' WAITS AT FLOOR 15</div></div></div>'
+    + '<div class="map-sign sign-act1">🚂 ACT I · ASH FLATS · 1–5</div>'
+    + '<div class="map-sign sign-act2">ACT II · RUST YARDS · 6–10</div>'
+    + '<div class="map-sign sign-act3">ACT III · BLACK TERMINUS · 11–15</div>'
+    + '<div class="map-legend">👹 ' + bossName + ' WAITS AT FLOOR 15</div></div></div>'
     + countsStripHtml()
     + deckViewHtml();
 }
-function enterNodeByKey(floor, col) { enterNode(G.run.map[floor - 1][col]); }
+function enterNodeByKey(floor, col) {
+  // Only a glowing, reachable room can be entered — a stale or forged
+  // click can never skip floors or revisit a room.
+  const node = G.run && G.run.map[floor - 1] && G.run.map[floor - 1][col];
+  if (!node || G.screen !== 'map') return;
+  if (!reachableNodes().includes(node)) return;
+  enterNode(node);
+}
 function rewardHtml() {
   const rw = G.reward;
   const cards = rw.cards.map(id => {
     const inst = makeCardInstance(id);
     return cardHtml(inst, { playable: !rw.pickedCard, extraClass: rw.pickedCard ? 'card-dim' : 'card-choice',
+      fitTag: rw.pickedCard ? null : deckFitTag(inst),
       onclick: rw.pickedCard ? '' : "takeRewardCard('" + id + "')" });
   }).join('');
   const relics = rw.relics.map(id => {
     const relic = RELIC_BY_ID[id];
-    return '<button class="relic-choice" ' + (rw.pickedRelic ? 'disabled' : 'onclick="takeRewardRelic(\'' + id + '\')"') + '>'
-      + '<span class="relic-big">' + itemIconSvg(relic) + '</span><b>' + esc(relic.name) + '</b><small>' + esc(relic.text) + '</small></button>';
+    return '<button class="relic-choice relic-wide" ' + (rw.pickedRelic ? 'disabled' : 'onclick="takeRewardRelic(\'' + id + '\')"') + '>'
+      + '<span class="relic-big">' + itemIconSvg(relic) + '</span>'
+      + '<span class="relic-wide-text"><b>' + esc(relic.name) + '</b>'
+      + '<small>' + esc(relic.text) + '</small></span>'
+      + '<span class="relic-take">' + (rw.pickedRelic ? 'TAKEN ✓' : 'TAKE →') + '</span></button>';
   }).join('');
   const unpicked = [];
   if (rw.relics.length && !rw.pickedRelic) unpicked.push('a relic');
   if (!rw.pickedCard) unpicked.push('a card');
+  const spoils = '<span class="spoil-chip">🪙 +' + rw.gold + ' GOLD</span>'
+    + (rw.potion ? '<span class="spoil-chip">🧪 ' + esc(POTION_BY_ID[rw.potion].name).toUpperCase() + '</span>' : '')
+    + (rw.potionFull ? '<span class="spoil-chip">🧪 SLOTS FULL ' + G.run.potions.length + '/' + G.run.potionSlots + '</span>' : '')
+    + '<span class="spoil-chip">🃏 DECK OF ' + G.run.deck.length + '</span>'
+    + (rw.relicGold ? '<span class="spoil-chip">RELIC SHELF EMPTY — GOLD INSTEAD</span>' : '');
   return topBarHtml() + '<div class="panel-screen reward-screen"><h2>🏆 ' + (rw.kind === 'elite' ? 'Elite destroyed!' : 'Victory!') + '</h2>'
-    + '<p class="panel-sub">Spoils: 🪙 +' + rw.gold + ' gold'
-    + (rw.relicGold ? ' (relic shelf empty — gold instead)' : '')
-    + (rw.potion ? ' · potion: ' + POTION_BY_ID[rw.potion].name : '')
-    + (rw.potionFull ? ' · a potion dropped but your slots are full (' + G.run.potions.length + '/' + G.run.potionSlots + ')' : '')
-    + ' · deck of ' + G.run.deck.length + ' cards</p>'
-    + (relics ? '<h3>' + (rw.pickedRelic ? 'Relic taken' : 'Take a relic') + '</h3><div class="choice-row">' + relics + '</div>' : '')
-    + '<h3>' + (rw.pickedCard ? 'Card added to your deck'
+    + '<div class="spoil-row">' + spoils + '</div>'
+    + (relics ? '<h3 class="step-head"><span class="step-num">1</span>' + (rw.pickedRelic ? 'Relic taken' : 'Take a relic') + '</h3><div class="choice-row">' + relics + '</div>' : '')
+    + '<h3 class="step-head"><span class="step-num">' + (relics ? '2' : '1') + '</span>' + (rw.pickedCard ? 'Card added to your deck'
       : 'Choose 1 of ' + rw.cards.length + ' cards for your deck') + '</h3>'
     + '<div class="choice-row card-choices">' + cards + '</div>'
     + (unpicked.length ? '<p class="panel-note">Still unclaimed: ' + unpicked.join(' and ')
@@ -293,8 +445,8 @@ function shopHtml() {
     + '<span class="price-tag">' + removeNote + '</span></button></div>'
     + '<button class="big-button" onclick="backToMap()">Leave the platform 🗺</button></div>' + deckViewHtml();
 }
-function buyShopCard(i) { const o = G.shop.cards[i]; if (G.run.gold < o.price || o.sold) return; G.run.gold -= o.price; o.sold = true; G.run.deck.push(makeCardInstance(o.id)); SFX.coin(); render(); }
-function buyShopRelic(i) { const o = G.shop.relics[i]; if (G.run.gold < o.price || o.sold) return; G.run.gold -= o.price; o.sold = true; gainRelic(o.id); render(); }
+function buyShopCard(i) { const o = G.shop && G.shop.cards[i]; if (!o || G.run.gold < o.price || o.sold) return; G.run.gold -= o.price; o.sold = true; G.run.deck.push(makeCardInstance(o.id)); SFX.coin(); render(); }
+function buyShopRelic(i) { const o = G.shop && G.shop.relics[i]; if (!o || G.run.gold < o.price || o.sold) return; G.run.gold -= o.price; o.sold = true; gainRelic(o.id); render(); }
 function buyShopPotion(i) {
   const o = G.shop.potions[i];
   if (!o || o.sold || G.run.gold < o.price) return;
@@ -343,6 +495,7 @@ function eventHtml() {
     + '</div>' + deckViewHtml();
 }
 function chooseEvent(which) {
+  if (!G.event || G.eventResult) return; // a station answers once
   const choice = which === 2 ? chainChoiceFor(G.event.id)
     : which === 0 ? G.event.a : G.event.b;
   if (!choice) return;
@@ -385,11 +538,37 @@ function archetypeLabel() {
     draw: '🃏 DRAW — the timetable was a weapon' };
   return best[1] >= 4 ? names[best[0]] : '⚖ BALANCED — every tool in the cab';
 }
+// The run is graded on what it actually did: depth first, then the
+// work of the furnace — foes, elites, burns, kindnesses remembered.
+function runGrade(won) {
+  const r = G.run; const st = r.stats || {};
+  const score = (r.floor || 0) * 100 + (won ? 1500 : 0)
+    + (st.foesSlain || 0) * 12 + (st.elitesSlain || 0) * 90
+    + Math.min(600, (st.burns || 0) * 6) + chainEchoes().length * 70
+    + (r.ascension || 0) * 250 + Math.min(300, st.biggestHit || 0);
+  const grade = score >= 3400 ? 'S' : score >= 2700 ? 'A'
+    : score >= 2000 ? 'B' : score >= 1300 ? 'C' : 'D';
+  return { score, grade };
+}
+// One line for the station board, written from this run's own numbers.
+function epitaph(won) {
+  const r = G.run; const st = r.stats || {};
+  const name = conductorById(r.conductor).name;
+  if (won) {
+    return st.burns >= 40
+      ? name + ' burned ' + st.burns + ' possibilities and kept the one that mattered.'
+      : name + ' drove through the dark and brought the sun back in the furnace.';
+  }
+  if ((r.floor || 0) >= 14) return name + ' almost reached the dawn — the line keeps the rest.';
+  if (st.burns >= 30) return name + ' fed the fire everything, and the fire asked for more.';
+  if (chainEchoes().length >= 3) return 'The stations still set a place for ' + name + '.';
+  return name + ' rests at floor ' + (r.floor || 0) + ', where the ash is warm.';
+}
 function endHtml(won) {
   const r = G.run;
   const st = r.stats || { burns: 0, cardsPlayed: 0, foesSlain: 0, goldEarned: 0, startedAt: Date.now() };
   const minutes = Math.max(1, Math.round((Date.now() - st.startedAt) / 60000));
-  const narrative = won ? STORY.victory[r.bossId] : STORY.defeat;
+  const narrative = storyEnding(won);
   const paras = narrative.split('\n\n').map(p => '<p>' + esc(p) + '</p>').join('');
   const deckNames = r.deck.slice()
     .sort((a, b) => cardName(a).localeCompare(cardName(b)))
@@ -397,18 +576,27 @@ function endHtml(won) {
   const relicNames = r.relics.map(id => esc(RELIC_BY_ID[id].name)).join(' · ');
   const ledger = [
     ['CONDUCTOR', conductorById(r.conductor).name],
+    ['REMEMBERED AS', conductorArc().epithet],
+    ['STATIONS REMEMBER', chainEchoes().length + ' kindnesses'],
     ['FLOOR REACHED', r.floor + ' / 15'],
     ['BATTLES WON', r.kills],
     ['FOES SLAIN', st.foesSlain],
     ['CARDS BURNED', st.burns],
     ['ARCHETYPE', archetypeLabel()],
     ['CARDS PLAYED', st.cardsPlayed],
+    ['ELITES SLAIN', st.elitesSlain || 0],
+    ['DAMAGE DEALT', st.dmgDealt || 0],
+    ['BIGGEST HIT', st.biggestHit || 0],
+    ['DAMAGE TAKEN', st.dmgTaken || 0],
+    ['TURNS TAKEN', st.turnsTaken || 0],
+    ['POTIONS DRUNK', st.potionsDrunk || 0],
+    ['STATIONS VISITED', (r.seenEvents || []).length + ' events'],
     ['DECK', r.deck.length + ' cards'],
     ['RELICS', r.relics.length],
     ['GOLD EARNED', st.goldEarned],
     ['TIME ON THE LINE', minutes + ' min'],
     ['ASCENSION', r.ascension ? 'Asc ' + r.ascension : 'Base'],
-    ['SEED', r.seed],
+    ['SEED', (r.daily ? '☀ daily ' : '') + r.seed],
   ].map(row => '<div class="ledger-row"><span>' + row[0] + '</span><b>' + row[1] + '</b></div>').join('');
   return '<div class="title-screen end-screen">'
     + '<div class="title-backdrop">' + trainBackdropSvg() + '</div>'
@@ -416,8 +604,15 @@ function endHtml(won) {
     + (won ? 'Victory' : 'Defeat') + '">'
     + '<div class="story-kicker">' + (won ? 'DAWN, AT LAST' : 'END OF THE LINE') + '</div>'
     + '<h1 class="game-title small-title">' + (won ? 'THE LINE IS FREE' : 'THE FIRE GOES OUT') + '</h1>'
+    + '<div class="grade-row"><span class="grade-badge grade-' + runGrade(won).grade + '">'
+    + runGrade(won).grade + '</span><span class="grade-score">RUN GRADE · '
+    + runGrade(won).score + ' pts</span></div>'
+    + '<p class="epitaph">“' + esc(epitaph(won)) + '”</p>'
     + (!won && r.deathCause ? '<p class="death-cause">' + esc(r.deathCause) + '</p>' : '')
     + '<div class="story-body">' + paras + '</div>'
+    + (chainEchoes().length
+      ? '<p class="echo-list"><b>The line remembers:</b> '
+        + chainEchoes().map(esc).join(' · ') + '</p>' : '')
     + '<div class="ledger">' + ledger + '</div>'
     + '<p class="end-deck"><b>Your deck:</b> ' + deckNames + '</p>'
     + '<p class="end-deck"><b>Relics:</b> ' + relicNames + '</p>'
@@ -425,10 +620,18 @@ function endHtml(won) {
       ? '<p class="asc-unlock">🔓 Ascension ' + r.ascensionUnlockedNow + ' unlocked — '
         + esc(ASCENSION_LADDER[r.ascensionUnlockedNow].name) + ': '
         + esc(ASCENSION_LADDER[r.ascensionUnlockedNow].text) + '</p>' : '')
+    + (r.careerAfter
+      ? '<p class="career-line">📒 Career: ' + r.careerAfter.runs + ' runs · '
+        + r.careerAfter.wins + ' dawns · best floor '
+        + r.careerAfter.bestFloor + '/15</p>' : '')
     + '<div class="title-actions">'
     + '<button class="big-button start-button" onclick="startNewRun()">▶ Ride again — a new run, a new deck</button>'
-    + '<button class="ghost-button title-ghost" onclick="copyLedger(' + (won ? 'true' : 'false') + ')">'
-    + (G.copiedLedger ? '✓ Ledger copied' : '📋 Copy run ledger') + '</button></div>'
+    + (won && r.ascensionUnlockedNow && r.ascensionUnlockedNow <= 5
+      ? '<button class="big-button start-button" onclick="rideAscension('
+        + r.ascensionUnlockedNow + ')">🔓 Ride Ascension '
+        + r.ascensionUnlockedNow + ' now</button>' : '')
+    + '<button class="ghost-button title-ghost" onclick="shareLedger(' + (won ? 'true' : 'false') + ')">'
+    + (G.copiedLedger ? '✓ Ledger copied — paste it anywhere' : '📋 Share run ledger') + '</button></div>'
     + '</div></div>';
 }
 // A shareable one-paragraph ledger: result, seed and the numbers that
@@ -437,14 +640,21 @@ function ledgerText(won) {
   const r = G.run;
   const st = r.stats || { burns: 0, cardsPlayed: 0, foesSlain: 0, goldEarned: 0 };
   return '🚂 EMBERLINE — ' + (won ? 'THE LINE IS FREE' : 'THE FIRE GOES OUT')
+    + ' · grade ' + runGrade(won).grade + ' (' + runGrade(won).score + ' pts)'
     + ' · ' + conductorById(r.conductor).name
     + ' · floor ' + r.floor + '/15'
     + (r.ascension ? ' · Ascension ' + r.ascension : '')
-    + ' · seed ' + r.seed
-    + '\n' + st.foesSlain + ' foes slain · ' + st.burns + ' cards burned · '
-    + st.cardsPlayed + ' cards played · deck of ' + r.deck.length
+    + ' · ' + (r.daily ? 'daily ' : '') + 'seed ' + r.seed
+    + '\n“' + epitaph(won) + '”'
+    + '\n' + st.foesSlain + ' foes slain (' + (st.elitesSlain || 0) + ' elites) · '
+    + st.burns + ' cards burned · '
+    + st.cardsPlayed + ' cards played · biggest hit ' + (st.biggestHit || 0)
+    + ' · deck of ' + r.deck.length
     + ' · ' + r.relics.length + ' relics · ' + st.goldEarned + ' gold earned'
-    + '\\nArchetype: ' + archetypeLabel()
+    + '\nArchetype: ' + archetypeLabel()
+    + ' · remembered as ' + conductorArc().epithet
+    + (chainEchoes().length
+      ? ' · the line remembers: ' + chainEchoes().join('; ') : '')
     + '\nBurn your hand to feed the fire.';
 }
 function copyLedger(won) {
@@ -458,4 +668,18 @@ function copyLedger(won) {
     try { document.execCommand('copy'); } catch (e) { /* clipboard refused */ }
     ta.remove(); done();
   }
+}
+// One tap to share: the native share sheet where the device offers
+// one, the clipboard everywhere else — either way the ledger travels.
+function shareLedger(won) {
+  const text = ledgerText(won);
+  if (navigator.share) {
+    navigator.share({ title: 'EMBERLINE run ledger', text })
+      .then(() => { G.copiedLedger = true; render(); }, () => copyLedger(won));
+  } else copyLedger(won);
+}
+// Victory hands you the next rung immediately, not after a title detour.
+function rideAscension(level) {
+  G.ascensionPick = Math.min(level, ascensionUnlocked());
+  startNewRun();
 }

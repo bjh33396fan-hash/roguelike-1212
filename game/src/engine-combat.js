@@ -2,7 +2,8 @@
 // rule (any hand card burns for +1 energy and +1 Ember; Mara's first burn
 // each turn also raises Block), persistent Powers triggering each turn and
 // on every burn, X-cost, Combo and Echo cards, Retain,
-// curses that punish an unburned hand, boss phase changes at half health,
+// curses that punish an unburned hand, three-phase bosses whose signature
+// intents collect tolls and devour Ember while they talk through the fight,
 // intents resolving, damage maths with Strength, Vulnerable, Weak, Block
 // and Smolder, and the hit feedback every blow throws off.
 'use strict';
@@ -17,6 +18,36 @@ function shuffled(list) {
   return a;
 }
 function hasRelic(id) { return G.run.relics.includes(id); }
+// Gen19 relics carry a data effect [when, kind, n] instead of a bespoke
+// flag each: start / eliteStart / turn / burn / firstBurn /
+// firstBurnTurn / firstAttack / win / eliteWin / gain. One hook table
+// fires them all, so 132 relics stay honest without 132 code paths.
+function applyRelicFx(kind, n) {
+  const c = G.combat;
+  if (kind === 'heal') { G.run.hp = Math.min(G.run.maxHp, G.run.hp + n); return; }
+  if (kind === 'gold') { G.run.gold += n; G.run.stats.goldEarned += n; return; }
+  if (kind === 'maxHp') { G.run.maxHp += n; G.run.hp += n; return; }
+  if (kind === 'potionSlot') { G.run.potionSlots += n; return; }
+  if (!c) return;
+  if (kind === 'block') c.block += n;
+  else if (kind === 'ember') c.ember += n;
+  else if (kind === 'str') c.str += n;
+  else if (kind === 'dex') c.dex += n;
+  else if (kind === 'thorns') c.thorns += n;
+  else if (kind === 'energy') c.energy += n;
+  else if (kind === 'maxEnergy') { c.energy += n; c.maxEnergy += n; }
+  else if (kind === 'draw') drawCards(n);
+  else if (kind === 'weakAll') livingFoes().forEach(f => { f.weak += n; });
+  else if (kind === 'vulnAll') livingFoes().forEach(f => { f.vuln += n; });
+  else if (kind === 'poisonAll') livingFoes().forEach(f => { f.poison += n; });
+  else if (kind === 'dmgFirst') c.locketBonus += n;
+}
+function relicFx(when) {
+  for (const id of G.run.relics) {
+    const fx = RELIC_BY_ID[id] && RELIC_BY_ID[id].fx;
+    if (fx && fx[0] === when) applyRelicFx(fx[1], fx[2]);
+  }
+}
 // Heal, gold and energy/draw engines exhaust when played, so no battle can
 // loop them through the discard pile for infinite HP, gold or turns.
 // Starter-deck staples (Quick Shovel, Coal Toss, Patch the Boiler) stay
@@ -30,11 +61,27 @@ const EXHAUST_ON_PLAY = new Set([
   'second_match', 'night_mail', 'grand_signal',
   'ash_sifter', 'terminus_toll', 'second_departure',
   'platform_sprint', 'iron_timetable', 'ember_postage',
+  // gen18 loop-prone cards exhaust too: heal, gold and energy/draw.
+  'payday_whistle', 'night_deposit', 'second_shift', 'boiler_bounty',
+  'ash_pension', 'express_refund', 'coal_dividend', 'dawn_allowance',
+  'rest_car', 'sleeper_berth', 'mail_bonus', 'golden_hour',
+  'ticket_window', 'lost_luggage', 'overtime_bell', 'coal_allowance',
+  'stamp_lick', 'ember_reserve', 'ember_sprint', 'sorting_office',
+  'station_clinic', 'ashen_breakfast', 'conductor_lunch',
+  'grand_sorting', 'letter_from_dawn', 'ember_crown_rite', 'grand_bellows',
 ]);
 const MAX_DRAW_PER_TURN = 16;
 let fxSeq = 0;
+// Screen shake graded by the blow: 1 nudge, 2 crit jolt, 3 huge-crit
+// slam with a rotational kick. The renderer reads the timestamp.
+function addShake(level) {
+  if (level > 0) { G.shakeAt = Date.now(); G.shakeLevel = level; }
+}
 function addFloater(xPct, yPct, text, cls) {
-  G.floaters.push({ id: 'f' + (++fxSeq), x: xPct, y: yPct, text, cls: cls || '' });
+  // Each number drifts on its own arc (deterministic from the sequence,
+  // so staged frames never jump): damage sprays outward, gains rise.
+  const dx = ((fxSeq * 37) % 45) - 22;
+  G.floaters.push({ id: 'f' + (++fxSeq), x: xPct, y: yPct, text, cls: cls || '', dx });
   const keep = G.floaters.slice(-14); G.floaters = keep;
   setTimeout(() => { G.floaters = G.floaters.filter(f => f.id !== keep[keep.length - 1].id); if (G.screen === 'battle') render(); }, 1250);
 }
@@ -59,13 +106,14 @@ function addFx(fx) {
   setTimeout(() => {
     G.fx = G.fx.filter(f => f.id !== fx.id);
     if (G.screen === 'battle') render();
-  }, fx.kind === 'burn' ? 780 : 720);
+  }, fx.kind === 'burn' ? 900 : fx.kind === 'phase' ? 1500 : 720);
 }
 function makeFoe(id, floorScale) {
   const def = FOE_BY_ID[id];
   const hp = Math.round(def.hp * (floorScale || 1) * (0.92 + rng() * 0.16));
   return { def, hp, maxHp: hp, block: 0, str: 0, vuln: 0, weak: 0, poison: 0,
-    moveIdx: rngInt(def.moves.length), flash: 0, moves: def.moves, phase2: false };
+    moveIdx: rngInt(def.moves.length), flash: 0, moves: def.moves,
+    phase2: false, phase3: false };
 }
 function startBattle(foeIds, kind) {
   // Ascension rungs 1 and 5 make every haunter heavier; rung 0 is the
@@ -87,7 +135,7 @@ function startBattle(foeIds, kind) {
   const c = G.combat;
   if (hasRelic('brass_key')) { c.energy += 1; c.maxEnergy += 1; }
   if (hasRelic('iron_lantern')) c.block += 8;
-  if (hasRelic('coal_heart')) c.ember += 2;
+  if (hasRelic('coal_heart')) c.ember += 3;
   if (hasRelic('furnace_tooth')) c.str += 1;
   if (hasRelic('soot_veil_pin')) c.dex += 1;
   if (hasRelic('thorn_ticket')) c.thorns += 3;
@@ -108,6 +156,8 @@ function startBattle(foeIds, kind) {
   if (hasRelic('furnace_mirror')) c.foes.forEach(f => { f.poison += 3; });
   if (hasRelic('signal_crown')) { c.str += 1; c.dex += 1; c.ember += 1; }
   if (hasRelic('ember_scuttle')) { c.ember += 2; c.block += 4; }
+  relicFx('start');
+  if (kind === 'elite' || kind === 'boss') relicFx('eliteStart');
   // The deep line hits harder, not just longer: +1 Strength per act past I.
   if (kind !== 'boss') c.foes.forEach(f => { f.str += Math.max(0, G.run.act - 1); });
   // Ascension 2 sharpens every foe; rung 5 sharpens elites once more.
@@ -134,9 +184,11 @@ function startBattle(foeIds, kind) {
 // Death is one door: record what killed the conductor for the ending
 // screen, clear the save, and stop the fight.
 function die(cause) {
+  if (G.screen === 'gameover') return; // death is one door, opened once
   if (cause) G.run.deathCause = cause;
   if (G.combat) G.combat.over = true;
   G.screen = 'gameover';
+  recordCareer(false);
   clearSave();
   SFX.lose();
   render();
@@ -145,28 +197,68 @@ function noteFoeDeath(foe) {
   if (foe.hp <= 0 && !foe.countedDead) {
     foe.countedDead = true;
     G.run.stats.foesSlain += 1;
+    if (foe.def.tier === 'elite') {
+      G.run.stats.elitesSlain = (G.run.stats.elitesSlain || 0) + 1;
+    }
     battleLog(foe.def.name + ' crumbles into ash.');
+    // Death is a shatter, not a fade: a white-hot burst where it stood
+    // and the word ASH over the pile it leaves behind.
+    const idx = G.combat ? G.combat.foes.indexOf(foe) : 0;
+    const sx = foeCenterX(Math.max(0, idx), G.combat ? G.combat.foes.length : 1);
+    addFx({ kind: 'burst', x: sx, y: 46, big: true, huge: foe.def.tier !== 'normal' });
+    addFloater(sx, 30, '💥 ASH!', 'floater-ash');
+    addShake(foe.def.tier !== 'normal' ? 3 : 2);
+    SFX.death(foe.def.tier !== 'normal');
     return true;
   }
   return false;
 }
 function battleLog(msg) { if (G.combat) { G.combat.log.unshift(msg); G.combat.log = G.combat.log.slice(0, 4); } }
-// A boss at half health changes phase once: new intents, a summoned
-// haunter beside it, and a banner in the log. Never on a killing blow.
+// Bosses speak once per situation, reading the board as it stands.
+function bossSay(foe, key) {
+  const c = G.combat;
+  const lines = STORY.bossLines[foe.def.id];
+  if (!lines || !lines[key]) return;
+  c.bossSaid = c.bossSaid || {};
+  if (c.bossSaid[key]) return;
+  c.bossSaid[key] = true;
+  battleLog(lines[key]);
+}
+// A boss changes phase at half health, then again at quarter health:
+// new intents, a summoned haunter, a ward of Block, +2 Strength, and a
+// transformation scene. A blow that crosses both lines triggers both,
+// in order. Never on a killing blow.
 function checkBossPhase(foe) {
-  const phase = BOSS_PHASES[foe.def.id];
-  if (!phase || foe.phase2 || foe.hp <= 0 || foe.hp > foe.maxHp / 2) return;
-  foe.phase2 = true;
+  const phases = BOSS_PHASES[foe.def.id];
+  if (!phases || foe.hp <= 0) return;
+  if (!foe.phase2 && foe.hp <= foe.maxHp / 2) {
+    foe.phase2 = true;
+    enterBossPhase(foe, phases, 'phase2');
+  }
+  if (foe.phase2 && !foe.phase3 && foe.hp <= foe.maxHp / 4) {
+    foe.phase3 = true;
+    enterBossPhase(foe, phases.phase3, 'phase3');
+  }
+}
+function enterBossPhase(foe, phase, key) {
   foe.moves = phase.moves;
   foe.moveIdx = 0;
   foe.str += 2;
+  foe.block += phase.ward || 0;
   if (phase.summon && G.combat.foes.length < 3) {
     G.combat.foes.push(makeFoe(phase.summon, 1));
   }
   battleLog(phase.name + ' — ' + foe.def.name + ' changes its rhythm!');
-  addFloater(foeCenterX(G.combat.foes.indexOf(foe), G.combat.foes.length), 18,
-    phase.name + '!', 'floater-crit');
-  SFX.bigHit();
+  bossSay(foe, key);
+  // Phase change is a transformation scene: a full-width banner sweeps
+  // the stage, the boss bursts white-hot and keeps a burning rim and a
+  // bigger silhouette for the rest of the fight (see .foe-phase2/3).
+  addFx({ kind: 'phase', label: '⚠ ' + phase.name + ' ⚠' });
+  addFx({ kind: 'burst', x: foeCenterX(G.combat.foes.indexOf(foe),
+    G.combat.foes.length), y: 44, big: true, huge: true });
+  addFloater(50, 24, phase.name + '!', 'floater-moment floater-moment-3');
+  addShake(3);
+  SFX.phase(key === 'phase3');
 }
 // Persistent Powers: stacks live in c.powers, triggers fire here.
 function powerStacks(id) { return (G.combat && G.combat.powers[id]) || 0; }
@@ -198,6 +290,12 @@ function triggerTurnPowers() {
   if (p.platform_lamp) livingFoes().forEach(f => {
     f.weak += p.platform_lamp + (hasRelic('signalmans_oath') ? 1 : 0);
   });
+  // gen18 Powers: wages, hedges, sorting and the signal choir.
+  if (p.ash_harvest) { G.run.gold += p.ash_harvest; G.run.stats.goldEarned += p.ash_harvest; }
+  if (p.thorn_choir) { c.thorns += p.thorn_choir; c.block += p.thorn_choir; }
+  if (p.signal_choir) livingFoes().forEach(f => { f.vuln += p.signal_choir; });
+  if (p.night_sorting && G.run.hp * 2 <= G.run.maxHp) drawCards(p.night_sorting);
+  if (p.dawn_ledger) { G.run.gold += p.dawn_ledger; healPlayer(2); }
   if (c.nextBlock > 0) { c.block += c.nextBlock; c.nextBlock = 0; }
 }
 function triggerBurnPowers() {
@@ -216,6 +314,9 @@ function triggerBurnPowers() {
     });
     battleLog('The Furnace Choir sings: ' + c.powers.furnace_choir + ' to ALL foes.');
   }
+  if (c.powers.smolder_choir) livingFoes().forEach(f => { f.poison += c.powers.smolder_choir; });
+  if (c.powers.bellows_rite && c.burnsThisTurn === 1) c.ember += c.powers.bellows_rite;
+  if (c.powers.postmistress && c.burnsThisTurn === 1) c.block += c.powers.postmistress;
 }
 function drawCards(n) {
   const c = G.combat;
@@ -247,16 +348,25 @@ function dealDamageToFoe(foe, base, ignoreBlock) {
   dmg = Math.max(0, dmg);
   let dealt = dmg;
   if (!ignoreBlock && foe.block > 0) { const absorbed = Math.min(foe.block, dmg); foe.block -= absorbed; dealt = dmg - absorbed; }
+  // The ledger counts health actually removed, never overkill padding.
+  const removed = Math.min(dealt, Math.max(0, foe.hp));
+  G.run.stats.dmgDealt = (G.run.stats.dmgDealt || 0) + removed;
+  G.run.stats.biggestHit = Math.max(G.run.stats.biggestHit || 0, removed);
   foe.hp -= dealt; foe.flash = Date.now();
   const idx = G.combat.foes.indexOf(foe);
   const fx = foeCenterX(idx, G.combat.foes.length);
   const big = dealt >= 18;
+  const huge = dealt >= 35;
+  foe.hitHuge = huge;
   // The blow itself: an arc from the conductor's shovel, a burst and a
   // spray of sparks where it lands, the foe flashing white and recoiling.
-  addFx({ kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: fx, y: 44, big });
+  // A huge crit slows the number down: it slams in oversized, holds,
+  // then drifts — the closest a still frame gets to slow motion.
+  addFx({ kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: fx, y: 44, big, huge });
   addFloater(fx, 25, dealt > 0 ? (big ? '-' + dealt + ' CRIT!' : '-' + dealt) : 'BLOCKED',
-    big ? 'floater-crit' : 'floater-dmg');
-  if (big) SFX.bigHit(); else SFX.hit();
+    huge ? 'floater-crit floater-crit-xl' : big ? 'floater-crit' : 'floater-dmg');
+  SFX.hit(dealt);
+  addShake(huge ? 3 : big ? 2 : dealt >= 9 ? 1 : 0);
   if (!noteFoeDeath(foe)) checkBossPhase(foe);
   return dealt;
 }
@@ -270,10 +380,13 @@ function damagePlayer(base, sourceFoe) {
     battleLog("The Widow's Veil takes the blow for you.");
   }
   if (sourceFoe && c.powers.briar_boiler) c.thorns += c.powers.briar_boiler;
+  if (sourceFoe && c.powers.iron_promise) c.block += c.powers.iron_promise;
   let dealt = dmg;
   if (c.block > 0) { const absorbed = Math.min(c.block, dmg); c.block -= absorbed; dealt = dmg - absorbed; }
   if (dealt > 0) {
-    G.run.hp -= dealt; SFX.hurt();
+    G.run.stats.dmgTaken = (G.run.stats.dmgTaken || 0) + dealt;
+    G.run.hp -= dealt; SFX.hurt(dealt);
+    addShake(dealt >= 16 ? 3 : dealt >= 8 ? 2 : 1);
     G.hurtFlash = Date.now();
     if (sourceFoe) {
       addFx({ kind: 'hit', hostile: true, fromX: foeCenterX(c.foes.indexOf(sourceFoe), c.foes.length),
@@ -296,6 +409,7 @@ function damagePlayer(base, sourceFoe) {
     if (sourceFoe.hp <= c.thorns) battleLog(sourceFoe.def.name + ' breaks on the thorns.');
     if (!noteFoeDeath(sourceFoe)) checkBossPhase(sourceFoe);
   }
+  return dealt;
 }
 function applyFxList(fx, targetFoe) {
   const c = G.combat;
@@ -306,7 +420,7 @@ function applyFxList(fx, targetFoe) {
     else if (kind === 'block') { c.block += n + c.dex; addFloater(20, 42, '+' + (n + c.dex) + ' BLOCK', 'floater-block'); SFX.block(); }
     else if (kind === 'draw') drawCards(n);
     else if (kind === 'energy') { c.energy += n; if (n > 0) addFloater(13, 62, '+' + n + ' ENERGY', 'floater-energy'); }
-    else if (kind === 'ember') { c.ember += n; addFloater(20, 52, '+' + n + ' EMBER 🔥', 'floater-ember'); }
+    else if (kind === 'ember') { c.ember = Math.max(0, c.ember + n); if (n > 0) addFloater(20, 52, '+' + n + ' EMBER 🔥', 'floater-ember'); }
     else if (kind === 'str') { c.str += n; addFloater(20, 46, '+' + n + ' STRENGTH', 'floater-buff'); }
     else if (kind === 'dex') { c.dex += n; addFloater(20, 46, '+' + n + ' DEXTERITY', 'floater-buff'); }
     else if (kind === 'thorns') { c.thorns += n; addFloater(20, 46, '+' + n + ' THORNS', 'floater-buff'); }
@@ -332,6 +446,7 @@ function applyFxList(fx, targetFoe) {
       // stronger stack rather than doubling a runaway engine.
       c.powers[n] = Math.max(c.powers[n] || 0, extra || 1);
       addFloater(20, 46, 'POWER!', 'floater-buff');
+      SFX.power();
       battleLog('Power kindled: ' + CARD_BY_ID[n].name + '.');
     }
     else if (kind === 'comboDmg') { if (c.cardsPlayed >= 2 && targetFoe && targetFoe.hp > 0) { comboFx(); dealDamageToFoe(targetFoe, n); } }
@@ -366,6 +481,27 @@ function applyFxList(fx, targetFoe) {
     else if (kind === 'turnStrike') { if (targetFoe && targetFoe.hp > 0) { departureFx(); dealDamageToFoe(targetFoe, Math.min(c.turn, 5) * n - c.str - c.ember); } }
     else if (kind === 'turnBlock') { departureFx(); const gain = Math.min(c.turn, 5) * n + c.dex; c.block += gain; addFloater(20, 42, '+' + gain + ' BLOCK', 'floater-block'); SFX.block(); }
     else if (kind === 'turnStrikeAll') { departureFx(); const base = Math.min(c.turn, 5) * n - c.str - c.ember; livingFoes().slice().forEach(f => dealDamageToFoe(f, base)); }
+    // gen18 axes: spend the fire, strike with the wall, gates that
+    // read Ember, burns or the battle clock before paying out.
+    else if (kind === 'spendEmberDmg') {
+      const spent = c.ember; c.ember = 0;
+      if (targetFoe && targetFoe.hp > 0 && spent) dealDamageToFoe(targetFoe, spent * n - c.str);
+      if (spent) battleLog('Spent ' + spent + ' Ember in one white flash.');
+    }
+    else if (kind === 'spendEmberBlock') {
+      const spent = c.ember; c.ember = 0;
+      const gain = spent * n + c.dex; c.block += gain;
+      addFloater(20, 42, '+' + gain + ' BLOCK', 'floater-block'); SFX.block();
+    }
+    else if (kind === 'blockStrike') { if (targetFoe && targetFoe.hp > 0) dealDamageToFoe(targetFoe, c.block * n - c.str - c.ember); }
+    else if (kind === 'comboBlock') { if (c.cardsPlayed >= 2) { comboFx(); c.block += n + c.dex; } }
+    else if (kind === 'comboEmber') { if (c.cardsPlayed >= 2) { comboFx(); c.ember += n; } }
+    else if (kind === 'echoDmg') { if (c.cardsPlayed >= 1 && targetFoe && targetFoe.hp > 0) { echoFx(); dealDamageToFoe(targetFoe, n); } }
+    else if (kind === 'emberGateDraw') { if (c.ember >= n) drawCards(extra); }
+    else if (kind === 'burnGateBlock') { if (c.burnsThisTurn >= 1) { c.block += n + c.dex; SFX.block(); } }
+    else if (kind === 'burnGateDraw') { if (c.burnsThisTurn >= 1) drawCards(n); }
+    else if (kind === 'burnGateHeal') { if (c.burnsThisTurn >= 1) healPlayer(n); }
+    else if (kind === 'turnGateDraw') { if (c.turn >= n) { departureFx(); drawCards(extra); } }
     else if (kind === 'curseAdd') {
       c.discard.push(makeCardInstance(n));
       battleLog(CARD_BY_ID[n].name + ' settles into your discard pile.');
@@ -374,22 +510,34 @@ function applyFxList(fx, targetFoe) {
 }
 // Archetype chains announce themselves: a Combo landing, a burn chain
 // climbing, white heat reached — the log and a floater say the deck did it.
+// Banners are graded by the count behind them: ×2 is the cream pill,
+// ×3–4 grows and gilds, ×5 and up is the full sunburst banner, so the
+// size of the moment is readable before the words are.
+function momentCls(count) {
+  return 'floater-moment' + (count >= 5 ? ' floater-moment-3'
+    : count >= 3 ? ' floater-moment-2' : '');
+}
+function addMoment(text, count) {
+  addFloater(50, 31, text, momentCls(count));
+}
 function comboFx() {
-  addFloater(50, 31, '🔥 COMBO ×' + (G.combat.cardsPlayed + 1) + '!', 'floater-moment');
+  const count = G.combat.cardsPlayed + 1;
+  addMoment('🔥 COMBO ×' + count + '!', count);
   battleLog('Combo! The timetable clicks into place.');
-  SFX.combo();
+  SFX.combo(count);
 }
 function echoFx() {
-  addFloater(50, 31, '🔔 ECHO!', 'floater-moment');
+  const count = G.combat.cardsPlayed + 1;
+  addMoment('🔔 ECHO ×' + count + '!', count);
   battleLog('Echo! The second bell answers the first.');
-  SFX.combo();
+  SFX.echo(count);
 }
 function departureFx() {
   const turn = Math.min(G.combat.turn, 5);
   if (turn < 3) return;
-  addFloater(50, 31, '🚂 DEPARTURE ×' + turn + '!', 'floater-moment');
+  addMoment('🚂 DEPARTURE ×' + turn + '!', turn);
   battleLog('Departure ×' + turn + ' — the timetable pays out.');
-  SFX.combo();
+  SFX.departure(turn);
 }
 function healPlayer(n) {
   const before = G.run.hp;
@@ -414,12 +562,13 @@ function playCard(handIndex) {
     c.energy -= def.cost;
   }
   c.hand.splice(handIndex, 1);
-  SFX.card();
+  SFX.card(def.type);
   battleLog('You play ' + cardName(inst) + (def.cost === 'X' ? ' for X=' + c.lastX : '') + '.');
-  if (def.type === 'attack' && (hasRelic('cinder_locket') || hasRelic('dawn_locket')) && !c.locketUsed) {
+  if (def.type === 'attack' && !c.locketUsed) {
     c.locketUsed = true;
     c.locketBonus = (hasRelic('cinder_locket') ? 6 : 0) + (hasRelic('dawn_locket') ? 10 : 0);
-    battleLog('The lockets flare: +' + c.locketBonus + ' damage.');
+    relicFx('firstAttack');
+    if (c.locketBonus) battleLog('The lockets flare: +' + c.locketBonus + ' damage.');
   }
   applyFxList(cardFx(inst), currentTarget());
   c.locketBonus = 0;
@@ -442,7 +591,8 @@ function burnHandCard(handIndex, byEffect) {
   const c = G.combat;
   const inst = c.hand[handIndex]; if (!inst) return;
   const fromX = 50 + (handIndex - (c.hand.length - 1) / 2) * 9;
-  addFx({ kind: 'burn', fromX, fromY: 118, x: FURNACE_X, y: FURNACE_Y, label: cardName(inst) });
+  addFx({ kind: 'burn', fromX, fromY: 118, x: FURNACE_X, y: FURNACE_Y,
+    label: cardName(inst), chain: c.burnsThisTurn + 1 });
   c.hand.splice(handIndex, 1);
   c.exhaust.push(inst);
   c.burns += 1; c.burnsThisTurn += 1;
@@ -462,6 +612,9 @@ function burnHandCard(handIndex, byEffect) {
   }
   if (cardDef(inst).type === 'curse' && hasRelic('ashen_thimble')) healPlayer(4);
   if (hasRelic('kiln_mittens')) healPlayer(1);
+  relicFx('burn');
+  if (c.burns === 1) relicFx('firstBurn');
+  if (c.burnsThisTurn === 1) relicFx('firstBurnTurn');
   // Conductor-only Powers and the Mail Sack ride the first burn.
   if (c.burnsThisTurn === 1 && c.powers.furnace_oath) {
     c.str += 1;
@@ -478,19 +631,19 @@ function burnHandCard(handIndex, byEffect) {
     G.run.stats.goldEarned += c.powers.ash_tithe;
     addFloater(20, 58, '+' + c.powers.ash_tithe + ' GOLD — TITHE', 'floater-gold');
   }
-  SFX.burn();
+  SFX.burn(c.burnsThisTurn);
   addFloater(20, 55, 'BURNED! +' + gained + ' ENERGY 🔥', 'floater-ember');
   battleLog(cardName(inst) + ' feeds the fire: +' + gained + ' energy, +1 Ember.');
   if (c.burnsThisTurn >= 2) {
-    addFloater(50, 31, '🔥 BURN CHAIN ×' + c.burnsThisTurn + '!', 'floater-moment');
+    addMoment('🔥 BURN CHAIN ×' + c.burnsThisTurn + '!', c.burnsThisTurn);
     battleLog('Burn chain ×' + c.burnsThisTurn + ' — the furnace roars.');
-    SFX.combo();
+    SFX.combo(c.burnsThisTurn);
   }
   if (c.ember >= 6 && !c.whiteHeatShown) {
     c.whiteHeatShown = true;
-    addFloater(50, 31, '☀ WHITE HEAT — EMBER ' + c.ember + '!', 'floater-moment');
+    addMoment('☀ WHITE HEAT — EMBER ' + c.ember + '!', c.ember >= 10 ? 5 : 3);
     battleLog('White heat: every attack carries +' + c.ember + ' Ember.');
-    SFX.combo();
+    SFX.whiteHeat();
   }
   triggerBurnPowers();
   if (hasRelic('stokers_glove')) drawCards(1);
@@ -500,7 +653,10 @@ function burnHandCard(handIndex, byEffect) {
 function usePotion(index) {
   const c = G.combat; if (!c || c.over || c.busy || !G.run.potions[index]) return;
   const potion = POTION_BY_ID[G.run.potions[index]];
+  if (!potion) return; // a stale/unknown bottle is never drunk or lost
   G.run.potions.splice(index, 1);
+  G.run.stats.potionsDrunk = (G.run.stats.potionsDrunk || 0) + 1;
+  SFX.potion();
   battleLog('You drink ' + potion.name + '.');
   applyFxList(potion.fx, currentTarget());
   afterPlayerAction();
@@ -511,18 +667,27 @@ function afterPlayerAction() {
   render();
 }
 function winBattle() {
-  const c = G.combat; c.over = true;
-  SFX.win();
+  const c = G.combat; if (!c || c.won) return; // victory pays out once
+  c.won = true; c.over = true;
+  SFX.win(c.kind === 'boss');
+  // The win lands as a word before it lands as a reward screen: VICTORY
+  // in furnace gold across the scene, sparks over the last ash pile.
+  addFloater(50, 38, c.kind === 'boss' ? '☀ THE LINE IS FREE! ☀' : '🔥 VICTORY! 🔥',
+    'floater-victory');
+  addFx({ kind: 'burst', x: 50, y: 42, big: true, huge: true });
   if (hasRelic('ashen_compass')) G.run.hp = Math.min(G.run.maxHp, G.run.hp + 6);
   if (c.kind === 'elite' && hasRelic('pilgrims_boots')) {
     G.run.hp = Math.min(G.run.maxHp, G.run.hp + 10);
   }
   if (hasRelic('coal_magnet')) G.run.gold += 15;
+  relicFx('win');
+  if (c.kind === 'elite') relicFx('eliteWin');
   setTimeout(() => { makeRewards(c.kind); render(); }, 650);
   render();
 }
 function endTurn() {
   const c = G.combat; if (!c || c.over || c.busy) return;
+  G.run.stats.turnsTaken = (G.run.stats.turnsTaken || 0) + 1;
   c.busy = true;
   c.burnMode = false;
   // Weak on the player ticks down as their turn ends, so a Weak applied
@@ -544,6 +709,15 @@ function endTurn() {
     else if (inst.id === 'rust_curse') {
       const lost = Math.min(6, G.run.gold); G.run.gold -= lost;
       battleLog('The Rust Curse eats ' + lost + ' gold.');
+    }
+    else if (inst.id === 'ash_curse') { c.vulnFresh += 1; battleLog('The Ash Curse marks you: 1 Vulnerable.'); }
+    else if (inst.id === 'debt_curse') {
+      const lost = Math.min(10, G.run.gold); G.run.gold -= lost;
+      battleLog('The Debt Curse collects ' + lost + ' gold.');
+    }
+    else if (inst.id === 'ember_curse') {
+      c.ember = Math.max(0, c.ember - 2);
+      battleLog('The Ember Curse drinks 2 Ember.');
     }
   }
   if (G.run.hp <= 0) { die('Burned down by an unburned curse on floor ' + G.run.floor + '.'); return; }
@@ -571,6 +745,22 @@ function endTurn() {
 function foeTurn() {
   const c = G.combat; if (!c || c.over) return;
   if (G.menuOpen) { setTimeout(foeTurn, 300); return; }
+  // The boss reads the board before it moves: your fire, your wounds,
+  // its own cracks. And from turn 9 the timetable tightens — +1 Strength
+  // every turn, so no boss can be stalled out behind a wall of Block.
+  const boss = c.foes.find(f => f.def.tier === 'boss' && f.hp > 0);
+  if (boss) {
+    if (c.ember >= 6) bossSay(boss, 'emberHigh');
+    if (G.run.hp <= G.run.maxHp / 4) bossSay(boss, 'playerLow');
+    if (boss.hp <= boss.maxHp / 4) bossSay(boss, 'bossLow');
+    if (c.turn >= 9) {
+      boss.str += 1;
+      bossSay(boss, 'enrage');
+      battleLog(boss.def.name + ' grows stronger — the timetable tightens (+1 Strength).');
+      addFloater(foeCenterX(c.foes.indexOf(boss), c.foes.length), 26,
+        '▲ ENRAGED +1 STR', 'floater-hurt');
+    }
+  }
   for (const foe of c.foes) {
     if (!livingFoes().length) { winBattle(); return; }
     if (foe.hp <= 0) continue;
@@ -584,12 +774,41 @@ function foeTurn() {
         damagePlayer(per, foe);
       }
       battleLog(foe.def.name + ' attacks for ' + per + (move.hits > 1 ? ' × ' + move.hits : '') + '.');
+    } else if (move.kind === 'toll') {
+      // The Final Toll: priced like an attack, and whatever lands past
+      // Block stamps a curse into your discard — block it all or pay.
+      const per = Math.max(0, Math.round((move.n + foe.str) * (foe.weak > 0 ? 0.75 : 1)));
+      const dealt = damagePlayer(per, foe);
+      if (dealt > 0 && G.run.hp > 0) {
+        const curseIds = ['soot_curse', 'cinder_curse', 'rust_curse',
+          'ash_curse', 'debt_curse', 'ember_curse'];
+        c.discard.push(makeCardInstance(pick(curseIds)));
+        addFloater(20, 40, '🎟 TOLL PAID — CURSED!', 'floater-hurt');
+        battleLog(foe.def.name + ' collects its toll of ' + per + ' — and stamps a curse into your deck.');
+      } else {
+        battleLog(foe.def.name + ' demands its toll of ' + per + ' — blocked in full. No curse.');
+      }
+    } else if (move.kind === 'devour') {
+      // The Black Sun eats your fire: Ember becomes its Strength and
+      // wholeness. Hoarding Ember into this intent feeds the boss.
+      const eaten = Math.min(c.ember, move.n);
+      c.ember -= eaten;
+      const gain = eaten > 0 ? Math.ceil(eaten / 2) : 2;
+      foe.str += gain;
+      foe.hp = Math.min(foe.maxHp, foe.hp + eaten * 2);
+      addFloater(foeCenterX(c.foes.indexOf(foe), c.foes.length), 26,
+        '☀ DEVOURED ' + eaten + ' EMBER', 'floater-hurt');
+      battleLog(eaten > 0
+        ? foe.def.name + ' devours ' + eaten + ' Ember: +' + gain + ' Strength, mends ' + eaten * 2 + '.'
+        : foe.def.name + ' finds no Ember to devour and stokes itself: +2 Strength.');
+      SFX.phase(false);
     } else if (move.kind === 'defend') { foe.block += move.n; battleLog(foe.def.name + ' guards +' + move.n + ' Block.'); }
     else if (move.kind === 'buff') { foe.str += move.n; battleLog(foe.def.name + ' stokes +' + move.n + ' Strength.'); }
     else if (move.kind === 'weak') { c.weakP += move.n; battleLog(foe.def.name + ' chokes you: ' + move.n + ' Weak.'); }
     else if (move.kind === 'vuln') { c.vulnFresh += move.n; battleLog(foe.def.name + ' marks you: ' + move.n + ' Vulnerable.'); }
     else if (move.kind === 'curse') {
-      const curseIds = ['soot_curse', 'cinder_curse', 'rust_curse'];
+      const curseIds = ['soot_curse', 'cinder_curse', 'rust_curse',
+        'ash_curse', 'debt_curse', 'ember_curse'];
       for (let i = 0; i < move.n; i++) c.discard.push(makeCardInstance(pick(curseIds)));
       battleLog(foe.def.name + ' curses your deck!');
       addFloater(20, 40, 'CURSED!', 'floater-hurt');
@@ -611,6 +830,7 @@ function foeTurn() {
   c.cardsPlayed = 0;
   c.burnsThisTurn = 0;
   c.busy = false;
+  relicFx('turn');
   triggerTurnPowers();
   drawCards(5 + (hasRelic('glass_conductor') ? 1 : 0));
   SFX.turn();
