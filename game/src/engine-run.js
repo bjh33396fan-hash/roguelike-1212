@@ -1,4 +1,4 @@
-// ROLE: one run of EMBERLINE for any of the 3 conductors — the 15-floor
+// ROLE: one run of EMBERLINE for any of the 4 conductors — the 15-floor
 // branching map of rooms that ends at the boss (chosen at departure, so
 // the story can foreshadow it),
 // act-pooled encounters and elites, rewards, shops, rest sites, chained
@@ -67,7 +67,7 @@ function newRun(seed, ascension, conductorId) {
     map: generateMap(asc), pos: null, visited: [], phoenixUsed: false, kills: 0,
     // The boss is decided at departure: the map, the act interludes and
     // the ending all foreshadow the same ending.
-    bossId: rng() < 0.5 ? 'ashen_terminus' : 'black_sun_engine',
+    bossId: pick(foesOfTier('boss')).id,
     flags: {}, seenEvents: [], actsSeen: { 1: true },
     stats: { burns: 0, cardsPlayed: 0, foesSlain: 0, goldEarned: 0,
       dmgDealt: 0, biggestHit: 0, dmgTaken: 0, elitesSlain: 0,
@@ -191,7 +191,7 @@ function rollEncounter() {
   for (let i = 0; i < count; i++) ids.push(pick(pool));
   return ids;
 }
-// With 332 cards the staples would drown: core archetype cards weigh
+// With 380 cards the staples would drown: core archetype cards weigh
 // quadruple in every reward and shop roll, so builds still find their spine.
 const CORE_CARDS = new Set([
   'furnace_blast', 'kindling', 'feed_the_boiler', 'second_furnace',
@@ -221,7 +221,7 @@ function rollCardChoices(count, rareBoost) {
   }
   return out;
 }
-// With 132 relics the staples would drown: core relics weigh triple in
+// With 168 relics the staples would drown: core relics weigh triple in
 // every shop, elite, event and treasure roll, like the core cards do.
 const CORE_RELICS = new Set([
   'brass_key', 'iron_lantern', 'coal_heart', 'stokers_glove', 'signal_bell',
@@ -249,7 +249,7 @@ function rollRelicChoices(count, source) {
   }
   return out;
 }
-// With 60 potions the staples would drown: core potions weigh triple in
+// With 96 potions the staples would drown: core potions weigh triple in
 // every battle drop, shop shelf and station gift, like the core cards.
 const CORE_POTIONS = new Set([
   'fire_potion', 'block_potion', 'energy_potion', 'heal_potion',

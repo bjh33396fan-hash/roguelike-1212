@@ -15,7 +15,7 @@
 // transformation banner, and a counts strip along the bottom edge.
 'use strict';
 // One look row per foe art: the skeleton below reads these parameters, so
-// 100 foes get their silhouettes from shared parts, not 100 drawing routines.
+// 104 foes get their silhouettes from shared parts, not 104 drawing routines.
 const FOE_LOOKS = {
   rat:      { body: 'beast', ears: 'round', face: 'snout', tail: 'rat', claws: true },
   imp:      { body: 'round', ears: 'horn', face: 'grin', wings: 'bat', weapon: 'trident' },
@@ -34,6 +34,10 @@ const FOE_LOOKS = {
   conductor:{ body: 'tall', gear: 'cap', face: 'hollow', weapon: 'lantern', scarf: true },
   terminus: { body: 'wide', gear: 'stack', face: 'visor', core: true, arms: 'rock', weapon: 'sign' },
   engine:   { body: 'wide', gear: 'sun', face: 'visor', core: true, arms: 'rock' },
+  glassleviathan: { body: 'serpent', gear: 'hood', face: 'hollow', wings: 'glass', core: true, tongue: true },
+  timetable: { body: 'wide', gear: 'cap', face: 'mask', core: true, arms: 'rock', weapon: 'sign' },
+  cindermother: { body: 'ghost', gear: 'witchhat', face: 'hollow', wings: 'feather', core: true, scarf: true },
+  dawnwarden: { body: 'wide', gear: 'sun', face: 'visor', core: true, arms: 'rock', weapon: 'sword', shield: true },
   bat:      { body: 'round', ears: 'point', face: 'grin', wings: 'bat', claws: true },
   acolyte:  { body: 'tall', gear: 'witchhat', face: 'hollow', weapon: 'lantern', core: true },
   ghoul:    { body: 'wide', ears: 'round', face: 'grin', arms: 'rock', claws: true },
@@ -122,19 +126,23 @@ const FOE_LOOKS = {
   warden:   { body: 'wide', gear: 'helmet', face: 'visor', weapon: 'sign', shield: true, core: true },
 };
 function foePalette(h) {
+  // Gen73 model pass: deeper, less saturated paint and a tinted
+  // outline instead of flat primary fill inside a thick black ring —
+  // the old look read as stickers, not creatures.
   return {
-    body: 'hsl(' + h + ',58%,46%)', light: 'hsl(' + h + ',72%,64%)',
-    dark: 'hsl(' + h + ',55%,27%)', deep: 'hsl(' + h + ',62%,16%)',
-    glow: 'hsl(' + ((h + 42) % 360) + ',100%,68%)', ink: '#20102a',
-    brass: '#f0a83e', cream: '#fff3d6',
+    body: 'hsl(' + h + ',46%,40%)', light: 'hsl(' + h + ',58%,60%)',
+    dark: 'hsl(' + h + ',48%,24%)', deep: 'hsl(' + h + ',55%,13%)',
+    glow: 'hsl(' + ((h + 42) % 360) + ',100%,66%)',
+    ink: 'hsl(' + h + ',52%,11%)',
+    brass: '#d99a3d', cream: '#f7e8c8',
     // Gen24: a complementary accent so trim, eyes and texture never
     // share the body's hue — every foe reads two-tone at thumbnail size.
-    accent: 'hsl(' + ((h + 165) % 360) + ',88%,62%)',
-    pale: 'hsl(' + h + ',80%,82%)',
+    accent: 'hsl(' + ((h + 165) % 360) + ',72%,55%)',
+    pale: 'hsl(' + h + ',66%,78%)',
   };
 }
 // Deterministic per-foe seed: texture, spikes and markings differ for
-// all 100 foes without 100 hand-placed patterns.
+// all 104 foes without 104 hand-placed patterns.
 function foeSeed(def) {
   let n = 7;
   for (const ch of def.id) n = (n * 31 + ch.charCodeAt(0)) % 9973;
@@ -526,8 +534,37 @@ function foeArtSvg(def) {
         : look.body === 'serpent'
           ? '<path d="M52 210 Q44 150 84 130 L136 130 Q176 150 168 210Z"/>'
           : '<ellipse cx="110" cy="152" rx="58" ry="54"/>';
+  // Gen73: one radial paint for every body/head fill (light falls from
+  // the furnace side, upper left), then a clipped shade pass — soft
+  // shadow lower right, warm rim, diagonal glass sheen — so the same
+  // skeleton reads modelled instead of flat.
+  const gradId = 'foegrad-' + def.id;
+  const solid = p.body;
+  p.body = 'url(#' + gradId + ')';
+  const shade = '<g clip-path="url(#' + clipId + ')" pointer-events="none">'
+    + '<ellipse cx="172" cy="200" rx="92" ry="78" fill="#0d0418" opacity="0.46"/>'
+    + '<ellipse cx="62" cy="60" rx="60" ry="48" fill="#fff2d8" opacity="0.26"/>'
+    + '<path d="M40 210 Q110 186 180 210 L180 220 L40 220Z" fill="#0d0418" opacity="0.4"/>'
+    + '<path d="M28 206 L118 18 L150 18 L62 206Z" fill="#ffffff" opacity="0.07"/>'
+    + '<path d="M150 206 L196 92 L210 92 L172 206Z" fill="#bfefff" opacity="0.08"/>'
+    + '<ellipse cx="110" cy="214" rx="78" ry="16" fill="#000" opacity="0.28"/>'
+    // gen74: cheek light, belly bounce and a cool glass edge so
+    // every foe reads rounded, not a flat sticker.
+    + '<ellipse cx="84" cy="86" rx="30" ry="20" fill="#fff2d8" opacity="0.16"/>'
+    + '<ellipse cx="104" cy="188" rx="52" ry="18" fill="#ffb35c" opacity="0.18"/>'
+    + '<path d="M52 60 Q38 116 52 170" fill="none" stroke="#bfefff"'
+    + ' stroke-width="4" stroke-linecap="round" opacity="0.4"/></g>'
+    + '<path d="M148 44 Q172 100 158 166" fill="none" stroke="#ffb35c"'
+    + ' stroke-width="5" stroke-linecap="round" opacity="0.55"/>';
   return '<svg viewBox="0 0 220 220" class="foe-svg" aria-label="' + esc(def.name) + '">'
-    + '<defs><clipPath id="' + clipId + '">' + torso + '</clipPath></defs>'
+    + '<defs><clipPath id="' + clipId + '">' + torso
+    + '<circle cx="110" cy="74" r="47"/></clipPath>'
+    + '<radialGradient id="' + gradId + '" cx="34%" cy="26%" r="88%">'
+    + '<stop offset="0%" stop-color="' + p.pale + '"/>'
+    + '<stop offset="38%" stop-color="' + p.light + '"/>'
+    + '<stop offset="74%" stop-color="' + solid + '"/>'
+    + '<stop offset="100%" stop-color="' + p.dark + '"/>'
+    + '</radialGradient></defs>'
     + foeAuraSvg(def, p)
     + '<ellipse cx="110" cy="208" rx="72" ry="11" fill="#000" opacity="0.4"/>'
     + foeWingsSvg(look.wings, p)
@@ -538,58 +575,131 @@ function foeArtSvg(def) {
     + foePauldronSvg(def, p)
     + foeWeaponSvg(look.weapon, p)
     + foeHeadSvg(look, p, def.tier)
+    + shade
     + '</svg>';
 }
-// Either conductor, drawn big and not emoji'd: peaked cap with a brass
-// badge, scarf flying, coat with brass buttons and a furnace-lit rim down
-// one side, a coal shovel raised in one hand and a lit lantern in the
-// other. Ash wears navy and orange; Mara teal and magenta, hair in a bun.
-// Whoever drives stands a third of the stage tall.
+// Gen73 model pass: the conductor redrawn at human proportion —
+// smaller head with a jaw, long gradient coat with lapels, folds and
+// epaulettes, flying scarf, boots, furnace rim light — instead of the
+// old big-head sticker. Peaked cap, brass badge, shovel raised, lit
+// lantern low. Ash navy/orange; Mara teal/magenta, hair in a bun.
 function conductorSvg(conductorId) {
-  const look = conductorById(conductorId
-    || (G.run && G.run.conductor)).look;
-  const ink = ' stroke="#20102a" stroke-width="5"';
-  return '<svg viewBox="0 0 170 196" class="conductor-svg" aria-label="the conductor">'
-    + '<ellipse cx="85" cy="188" rx="48" ry="8" fill="#ff8b2a" opacity="0.14"/>'
-    + '<ellipse cx="85" cy="188" rx="52" ry="8" fill="#000" opacity="0.4"/>'
-    + '<path d="M64 112 Q20 100 4 126 Q30 130 40 152 Q50 128 68 130Z" fill="' + look.scarf + '"' + ink + '/>'
-    + '<path d="M14 124 l16 4 M22 136 l14 2" stroke="#c24e06" stroke-width="5" stroke-linecap="round"/>'
-    + '<path d="M66 150 L62 182 L80 182 L84 156 L90 182 L108 182 L104 150Z" fill="#3d4a7a"' + ink + '/>'
-    + '<path d="M56 182 h28 v10 h-34Z M88 182 h28 l6 10 h-34Z" fill="#4a2f16"' + ink + '/>'
-    + '<path d="M52 84 Q85 70 118 84 L124 154 Q85 166 46 154Z" fill="' + look.coat + '"' + ink + '/>'
-    + '<path d="M112 88 Q120 118 118 150" fill="none" stroke="#ffb35c" stroke-width="6" stroke-linecap="round" opacity="0.85"/>'
-    + '<path d="M58 90 Q52 120 54 148" fill="none" stroke="#7d97d8" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
-    + '<path d="M85 80 L85 158" stroke="#141f3d" stroke-width="5"/>'
-    + '<circle cx="74" cy="102" r="5" fill="#f0a83e"/><circle cx="74" cy="124" r="5" fill="#f0a83e"/>'
-    + '<circle cx="96" cy="102" r="5" fill="#f0a83e"/><circle cx="96" cy="124" r="5" fill="#f0a83e"/>'
-    + '<rect x="48" y="140" width="74" height="13" rx="5" fill="#3a2412"/><rect x="76" y="140" width="18" height="13" fill="#f0a83e"/>'
-    + '<path d="M56 92 Q30 104 28 132" fill="none" stroke="' + look.coat + '" stroke-width="17" stroke-linecap="round"/>'
-    + '<path d="M114 92 Q140 100 146 124" fill="none" stroke="' + look.coat + '" stroke-width="17" stroke-linecap="round"/>'
-    + '<circle cx="28" cy="138" r="10" fill="' + look.skin + '"' + ink + '/>'
-    + '<circle cx="148" cy="130" r="10" fill="' + look.skin + '"' + ink + '/>'
-    + '<circle cx="24" cy="162" r="34" fill="#ffd76a" opacity="0.38"/>'
-    + '<circle cx="24" cy="162" r="20" fill="#ffe9a8" opacity="0.4"/>'
-    + '<rect x="8" y="146" width="33" height="34" rx="8" fill="#3a2a14" stroke="#f0a83e" stroke-width="5"/>'
-    + '<path d="M24 153 q9 11 0 21 q-9 -10 0 -21" fill="#ffb35c"/>'
-    + '<path d="M148 132 L162 74" stroke="#a06a34" stroke-width="10" stroke-linecap="round"/>'
-    + '<path d="M146 40 L172 46 L168 82 Q156 92 146 80Z" fill="#cdd9f4"' + ink + '/>'
-    + '<path d="M154 48 L152 78" stroke="#8a9cc4" stroke-width="5" stroke-linecap="round"/>'
-    + '<path d="M149 46 L168 50" stroke="#fff7e8" stroke-width="4" stroke-linecap="round"/>'
-    + (look.bun ? '<circle cx="124" cy="24" r="14" fill="' + look.hair + '"' + ink + '/>'
-      + '<path d="M56 44 Q50 78 60 92 L72 88 Q64 66 66 46Z" fill="' + look.hair + '"/>'
-      + '<path d="M114 44 Q120 78 110 92 L98 88 Q106 66 104 46Z" fill="' + look.hair + '"/>' : '')
-    + '<circle cx="85" cy="54" r="31" fill="' + look.skin + '"' + ink + '/>'
-    + '<circle cx="74" cy="54" r="4.5" fill="#20102a"/><circle cx="96" cy="54" r="4.5" fill="#20102a"/>'
-    + '<path d="M66 44 q8 -5 15 -1 M89 43 q8 -4 15 1" stroke="#5a3a1c" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
-    + (look.bun ? '<path d="M76 72 Q85 78 94 72" fill="none" stroke="#a83a5e" stroke-width="4" stroke-linecap="round"/>'
-      : '<path d="M72 70 Q85 64 98 70 Q92 80 85 78 Q78 80 72 70Z" fill="#5a3a1c"/>')
-    + '<circle cx="64" cy="64" r="6" fill="#f0a080" opacity="0.7"/><circle cx="106" cy="64" r="6" fill="#f0a080" opacity="0.7"/>'
-    + '<path d="M52 40 Q56 8 85 8 Q114 8 118 40Z" fill="' + look.cap + '"' + ink + '/>'
-    + '<path d="M60 34 Q64 14 84 11" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.45"/>'
-    + '<rect x="48" y="36" width="74" height="11" rx="5" fill="' + look.coatDark + '"/>'
-    + '<circle cx="85" cy="24" r="9" fill="#f0a83e"/><path d="M85 18 q6 6 0 12 q-6 -6 0 -12" fill="#c24e06"/>'
-    + '<path d="M56 80 Q85 96 114 80 L116 100 Q85 116 54 100Z" fill="' + look.scarf + '"' + ink + '/>'
-    + '<path d="M62 92 h46" stroke="#c24e06" stroke-width="5" stroke-linecap="round"/>'
+  const who = conductorById(conductorId || (G.run && G.run.conductor));
+  const look = who.look;
+  const ink = ' stroke="#160d24" stroke-width="3" stroke-linejoin="round"';
+  const g = 'cond-' + who.id;
+  return '<svg viewBox="0 0 210 262" class="conductor-svg" aria-label="the conductor">'
+    + '<defs>'
+    + '<linearGradient id="' + g + '-coat" x1="0" y1="0" x2="1" y2="1">'
+    + '<stop offset="0%" stop-color="' + look.coat + '"/>'
+    + '<stop offset="58%" stop-color="' + look.coatDark + '"/>'
+    + '<stop offset="100%" stop-color="#120e26"/></linearGradient>'
+    + '<radialGradient id="' + g + '-skin" cx="38%" cy="30%" r="85%">'
+    + '<stop offset="0%" stop-color="#ffe3c2"/>'
+    + '<stop offset="55%" stop-color="' + look.skin + '"/>'
+    + '<stop offset="100%" stop-color="#b97a4e"/></radialGradient>'
+    + '<linearGradient id="' + g + '-scarf" x1="0" y1="0" x2="1" y2="0">'
+    + '<stop offset="0%" stop-color="' + look.scarf + '"/>'
+    + '<stop offset="100%" stop-color="#8a3a10"/></linearGradient>'
+    + '<linearGradient id="' + g + '-steel" x1="0" y1="0" x2="1" y2="1">'
+    + '<stop offset="0%" stop-color="#f4f8ff"/><stop offset="55%" stop-color="#9fb4d8"/>'
+    + '<stop offset="100%" stop-color="#54688e"/></linearGradient></defs>'
+    + '<ellipse cx="105" cy="252" rx="62" ry="9" fill="#000" opacity="0.45"/>'
+    + '<ellipse cx="105" cy="250" rx="46" ry="7" fill="#ff8b2a" opacity="0.16"/>'
+    // scarf tail streaming behind, two ribbons with fringe
+    + '<path d="M84 98 Q40 88 10 104 Q38 106 34 120 Q60 112 86 118Z" fill="url(#' + g + '-scarf)"' + ink + '/>'
+    + '<path d="M82 114 Q46 118 24 136 Q54 132 84 130Z" fill="' + look.scarf + '" opacity="0.82"' + ink + '/>'
+    + '<path d="M10 110 l14 2 M14 128 l13 -1 M24 140 l12 -2" stroke="#7a2e08" stroke-width="3" stroke-linecap="round"/>'
+    // legs and boots under the coat skirt
+    + '<path d="M86 196 L82 240 L98 240 L103 208 L110 240 L126 240 L122 196Z" fill="#26304f"' + ink + '/>'
+    + '<path d="M90 202 L88 236 M118 202 L120 236" stroke="#4a5a86" stroke-width="3" stroke-linecap="round"/>'
+    + '<path d="M78 238 h24 v9 h-30 q-2 -6 6 -9Z M108 238 h24 q8 3 6 9 h-30Z" fill="#2e1c0e"' + ink + '/>'
+    + '<path d="M80 240 h18 M112 240 h18" stroke="#8a5a2e" stroke-width="3" stroke-linecap="round"/>'
+    // long coat: shoulders, tapered waist, flared skirt, fold shading
+    + '<path d="M68 92 Q105 78 142 92 L150 150 L156 208 Q105 220 54 208 L60 150Z" fill="url(#' + g + '-coat)"' + ink + '/>'
+    + '<path d="M142 94 Q150 150 154 204" fill="none" stroke="#ffb35c" stroke-width="4" stroke-linecap="round" opacity="0.8"/>'
+    + '<path d="M68 96 Q60 150 58 202" fill="none" stroke="#9fc4ff" stroke-width="3" stroke-linecap="round" opacity="0.55"/>'
+    + '<path d="M78 150 Q74 182 76 206 M132 150 Q136 182 134 206 M105 158 L105 212" stroke="#0d0a20" stroke-width="3" fill="none" opacity="0.55"/>'
+    + '<path d="M86 92 L105 128 L124 92 L116 86 L105 104 L94 86Z" fill="#f2e4c4"' + ink + '/>'
+    + '<path d="M86 92 L105 128 L96 150 L76 100Z M124 92 L105 128 L114 150 L134 100Z" fill="' + look.coatDark + '"' + ink + '/>'
+    + '<circle cx="92" cy="140" r="4" fill="#e8a83e"/><circle cx="118" cy="140" r="4" fill="#e8a83e"/>'
+    + '<circle cx="92" cy="162" r="4" fill="#e8a83e"/><circle cx="118" cy="162" r="4" fill="#e8a83e"/>'
+    + '<circle cx="92" cy="184" r="4" fill="#e8a83e"/><circle cx="118" cy="184" r="4" fill="#e8a83e"/>'
+    + '<rect x="62" y="166" width="86" height="12" rx="4" fill="#2a1a0c"/><rect x="97" y="166" width="16" height="12" fill="#e8a83e"/>'
+    + '<path d="M64 96 Q76 86 90 88 L88 98 Q74 98 64 96Z M146 96 Q134 86 120 88 L122 98 Q136 98 146 96Z" fill="#c98a2e"' + ink + '/>'
+    // arms: lantern low on the left, shovel raised on the right
+    + '<path d="M70 98 Q42 112 38 138 Q38 150 40 156" fill="none" stroke="' + look.coatDark + '" stroke-width="19" stroke-linecap="round"/>'
+    + '<path d="M70 98 Q44 112 41 136 Q41 147 42 152" fill="none" stroke="' + look.coat + '" stroke-width="13" stroke-linecap="round"/>'
+    + '<path d="M140 98 Q168 100 178 122 Q180 128 178 133" fill="none" stroke="' + look.coatDark + '" stroke-width="19" stroke-linecap="round"/>'
+    + '<path d="M140 98 Q166 101 175 121" fill="none" stroke="' + look.coat + '" stroke-width="13" stroke-linecap="round"/>'
+    + '<circle cx="40" cy="158" r="9" fill="url(#' + g + '-skin)"' + ink + '/>'
+    + '<circle cx="178" cy="134" r="9" fill="url(#' + g + '-skin)"' + ink + '/>'
+    + '<circle cx="36" cy="196" r="38" fill="#ffd76a" opacity="0.30"/>'
+    + '<circle cx="36" cy="196" r="22" fill="#ffe9a8" opacity="0.35"/>'
+    + '<path d="M40 158 Q36 168 36 176" fill="none" stroke="#2a1a0c" stroke-width="4"/>'
+    + '<rect x="18" y="176" width="37" height="42" rx="9" fill="#241608" stroke="#d99a3d" stroke-width="4"/>'
+    + '<rect x="25" y="184" width="23" height="26" rx="6" fill="#ffca6a" opacity="0.9"/>'
+    + '<path d="M36 188 q10 12 0 24 q-10 -12 0 -24" fill="#ff8b2a"/>'
+    + '<path d="M178 136 L192 66" stroke="#7a4a20" stroke-width="9" stroke-linecap="round"/>'
+    + '<path d="M182 136 L195 72" stroke="#b57e3e" stroke-width="3" stroke-linecap="round"/>'
+    + '<path d="M176 30 Q192 18 204 30 Q206 58 192 78 Q178 58 176 30Z" fill="url(#' + g + '-steel)"' + ink + '/>'
+    + '<path d="M190 28 L190 68 M182 32 Q190 26 198 32" stroke="#eef4ff" stroke-width="3" stroke-linecap="round" opacity="0.8" fill="none"/>'
+    // gen75 model pass: the whole head group shrinks toward the
+    // neck (0.84x) for a true head-to-body ratio, goggles ride the
+    // cap, a coat tail streams behind and a chest strap with a
+    // pocket-watch chain crosses the coat — silhouette first.
+    + '<path d="M128 150 Q168 178 178 228 Q146 224 128 204Z" fill="' + look.coatDark + '"' + ink + '/>'
+    + '<path d="M132 158 Q160 182 168 218" fill="none" stroke="#ffb35c" stroke-width="3" opacity="0.6"/>'
+    + '<path d="M74 104 L136 158 L130 170 L68 116Z" fill="#2a1a0c" opacity="0.85"/>'
+    + '<path d="M84 128 Q104 146 124 142" fill="none" stroke="#e8a83e" stroke-width="3" stroke-dasharray="4 3"/>'
+    + '<circle cx="126" cy="143" r="7" fill="#e8a83e"' + ink + '/><circle cx="126" cy="143" r="3" fill="#fff3d6"/>'
+    + '<g transform="translate(105 95) scale(0.84) translate(-105 -95)">'
+    // head: jawed face, ears, almond eyes, nose, determined mouth
+    + (look.bun ? '<circle cx="132" cy="30" r="13" fill="' + look.hair + '"' + ink + '/>'
+      + '<path d="M80 40 Q72 76 82 94 L92 88 Q84 62 88 42Z" fill="' + look.hair + '"/>'
+      + '<path d="M130 40 Q138 76 128 94 L118 88 Q126 62 122 42Z" fill="' + look.hair + '"/>' : '')
+    + '<ellipse cx="79" cy="60" rx="6" ry="9" fill="url(#' + g + '-skin)"' + ink + '/>'
+    + '<ellipse cx="131" cy="60" rx="6" ry="9" fill="url(#' + g + '-skin)"' + ink + '/>'
+    + '<path d="M78 38 Q78 82 94 93 Q105 98 116 93 Q132 82 132 38 Q105 25 78 38Z" fill="url(#' + g + '-skin)"' + ink + '/>'
+    + '<path d="M122 44 Q128 70 118 90" fill="none" stroke="#ffb35c" stroke-width="3" stroke-linecap="round" opacity="0.65"/>'
+    + '<path d="M86 52 q7 -4 13 -1 M111 51 q7 -3 13 1" stroke="#3a2412" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+    + '<path d="M87 60 q6 -5 12 0 q-6 4 -12 0Z" fill="#fff8ec"/><path d="M111 60 q6 -5 12 0 q-6 4 -12 0Z" fill="#fff8ec"/>'
+    + '<circle cx="93" cy="60" r="3.2" fill="#2a1a10"/><circle cx="117" cy="60" r="3.2" fill="#2a1a10"/>'
+    + '<circle cx="94" cy="59" r="1.1" fill="#fff"/><circle cx="118" cy="59" r="1.1" fill="#fff"/>'
+    + '<path d="M105 62 L102 74 Q105 77 109 75" fill="none" stroke="#a86a3e" stroke-width="2.5" stroke-linecap="round"/>'
+    + (look.bun ? '<path d="M96 84 Q105 89 114 84 Q105 92 96 84Z" fill="#a83a5e"/>'
+      : '<path d="M92 82 Q105 76 118 82 Q112 88 105 86 Q98 88 92 82Z" fill="#4a2c14"/>'
+        + '<path d="M98 90 Q105 93 112 90" stroke="#7a4a2e" stroke-width="2.5" fill="none" stroke-linecap="round"/>')
+    + '<ellipse cx="87" cy="72" rx="6" ry="4" fill="#e88a5e" opacity="0.45"/>'
+    + '<ellipse cx="123" cy="72" rx="6" ry="4" fill="#e88a5e" opacity="0.45"/>'
+    // peaked cap with glassy highlight, brim shadow over the brow
+    + '<path d="M76 42 Q80 16 105 14 Q130 16 134 42Z" fill="' + look.cap + '"' + ink + '/>'
+    + '<path d="M84 38 Q87 21 102 18" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.4"/>'
+    + '<path d="M72 42 Q105 33 138 42 L143 49 Q105 41 67 49Z" fill="' + look.coatDark + '"' + ink + '/>'
+    + '<circle cx="105" cy="27" r="8" fill="#e8a83e"/><path d="M105 21 q5 6 0 12 q-5 -6 0 -12" fill="#b34a06"/>'
+    // brass goggles pushed up on the cap, glass catching the dawn
+    + '<path d="M78 34 Q105 26 132 34" fill="none" stroke="#2a1a0c" stroke-width="5"/>'
+    + '<circle cx="90" cy="32" r="10" fill="#bfefff" opacity="0.75" stroke="#c98a2e" stroke-width="4"/>'
+    + '<circle cx="120" cy="32" r="10" fill="#bfefff" opacity="0.75" stroke="#c98a2e" stroke-width="4"/>'
+    + '<path d="M84 27 l8 8 M114 27 l8 8" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9"/>'
+    + '</g>'
+    // scarf wrap at the throat
+    + '<path d="M78 92 Q105 106 132 92 L134 108 Q105 122 76 108Z" fill="url(#' + g + '-scarf)"' + ink + '/>'
+    + '<path d="M84 102 Q105 112 126 102" stroke="#7a2e08" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>'
+    // gen74 modelling detail: cap band + chin shadow, hair at the
+    // temples, scarf knot, coat side-shade and pocket flaps, cuff
+    // rings, lantern glass streak, boot toe caps — painted depth
+    // on the same skeleton, no new silhouette to learn.
+    + '<path d="M82 49 Q105 42 128 49 L128 54 Q105 47 82 54Z" fill="#c98a2e" opacity="0.9"/>'
+    + '<path d="M87 89 Q105 98 123 89 Q117 100 105 100 Q93 100 87 89Z" fill="#8a4a26" opacity="0.35"/>'
+    + '<path d="M83 54 Q82 67 85 77 L89 74 Q87 62 88 54Z M127 54 Q128 67 125 77 L121 74 Q123 62 122 54Z" fill="' + look.hair + '"/>'
+    + '<circle cx="105" cy="108" r="8" fill="url(#' + g + '-scarf)"' + ink + '/>'
+    + '<path d="M128 96 Q142 140 146 204 L132 208 Q130 150 122 104Z" fill="#000" opacity="0.22"/>'
+    + '<path d="M72 188 h26 l-3 14 h-20Z M112 188 h26 l3 14 h-20Z" fill="' + look.coatDark + '"' + ink + '/>'
+    + '<circle cx="85" cy="195" r="3" fill="#e8a83e"/><circle cx="125" cy="195" r="3" fill="#e8a83e"/>'
+    + '<path d="M34 146 q7 6 14 2 M168 126 q7 6 14 2" stroke="#c98a2e" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    + '<path d="M29 186 L43 186 L36 206Z" fill="#fff7e8" opacity="0.55"/>'
+    + '<path d="M76 246 q12 -5 26 0 M106 246 q12 -5 26 0" stroke="#5a3a1a" stroke-width="4" fill="none" stroke-linecap="round"/>'
     + '</svg>';
 }
 function foeHtml(foe, index) {
@@ -781,7 +891,7 @@ function playerHtml() {
     + '<div class="furnace' + (c.burnMode ? ' furnace-hungry' : '')
     + (c.ember >= 6 ? ' furnace-white' : c.ember >= 3 ? ' furnace-warm' : '') + '">'
     + '<div class="furnace-door">🔥</div><div class="furnace-label">THE FURNACE</div>'
-    + '<div class="ember-count">EMBER ' + c.ember + ' 🔥</div>'
+    + '<div class="ember-count">🔥 ' + c.ember + '</div>'
     + '<div class="furnace-note">' + (c.ember >= 6 ? '☀ WHITE HEAT · ' : '')
     + 'attacks +' + c.ember + '</div></div>'
     + '<div class="conductor' + (G.hurtFlash && Date.now() - G.hurtFlash < 520 ? ' conductor-hit' : '') + '">' + conductorSvg() + '</div>'
@@ -954,10 +1064,8 @@ function battleHtml() {
     ? ' scene-shake-' + G.shakeLevel : '';
   return topBarHtml()
     + '<div class="battle-scene' + heat + shake + '">'
-    + '<div class="scene-banner">BURN YOUR HAND TO FEED THE FIRE</div>'
     + '<div class="train-backdrop">' + trainBackdropSvg() + '</div>'
     + (heat ? '<div class="heat-glow"></div>' : '')
-    + planLineHtml()
     + playerHtml()
     + '<div class="foe-row">' + c.foes.map(foeHtml).join('') + '</div>'
     + '<div class="battle-log" aria-live="polite">' + c.log.map(esc).join('<br>') + '</div>'
@@ -974,12 +1082,12 @@ function battleHtml() {
     + '</div>'
     + '<button class="burn-button' + (c.burnMode ? ' burn-active' : '') + '"'
     + (c.busy || c.over ? ' disabled' : ' onclick="toggleBurnMode()"') + '>'
-    + (c.burnMode ? '🔥 PICK A CARD TO BURN!' : '🔥 BURN A CARD → +1⚡ +1 EMBER') + '</button>'
+    + (c.burnMode ? '🔥 BURN!' : '🔥 +1⚡') + '</button>'
     + handHtml()
     + '<div class="controls-stack">'
     + '<button class="end-turn-button"'
     + (c.busy || c.over ? ' disabled' : ' onclick="endTurn()"')
-    + '>' + (c.busy ? 'FOES MOVE…' : 'END TURN ⏭') + '<small>turn ' + c.turn + ' · key E</small></button>'
+    + '>' + (c.busy ? '…' : 'END ⏭') + '<small>' + c.turn + '</small></button>'
     + '<div class="pile-row"><button class="pile" title="View burned / exhausted cards" onclick="showPileView(\'exhaust\')">🌫<b>' + c.exhaust.length + '</b><span>BURNED</span></button>'
     + '<button class="pile" title="View your whole deck" onclick="toggleDeckView()">🂠<b>' + G.run.deck.length + '</b><span>DECK</span></button></div>'
     + '</div>'

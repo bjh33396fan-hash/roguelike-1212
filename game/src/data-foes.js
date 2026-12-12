@@ -1,6 +1,6 @@
-// ROLE: the 100 foes of the ash desert as one data table — 82 line-haunters
+// ROLE: the 104 foes of the ash desert as one data table — 82 line-haunters
 // in three act pools (the deep line never sends ash rats), 16 elites and
-// 2 bosses with three phases each (half health, then quarter health) and
+// 6 bosses with three phases each (half health, then quarter health) and
 // signature intents only they speak: the Terminus collects its toll, the
 // Black Sun devours your Ember. Each foe's intent cycle is data: attack,
 // defend, buff, debuff or curse, shown above its head — the banner always
@@ -123,6 +123,10 @@ const FOE_POOL = [
   foeRow('terminus_warden','The Terminus Warden','elite',130,'warden',350,1.26,[guard(20),atk(18),hex('weak',2),atk(12,2)]),
   foeRow('ashen_terminus','THE ASHEN TERMINUS','boss',248,'terminus',350,1.45,[atk(20),hex('vuln',1),atk(10,3),guard(24),buff(4),toll(24)]),
   foeRow('black_sun_engine','THE BLACK SUN ENGINE','boss',282,'engine',275,1.5,[buff(3),atk(21),atk(12,3),hex('weak',2),guard(28),devour(5)]),
+  foeRow('glass_leviathan','THE GLASS LEVIATHAN','boss',264,'glassleviathan',190,1.48,[atk(11,2),hex('weak',2),devour(5),guard(26),atk(23),buff(3)]),
+  foeRow('last_timetable','THE LAST TIMETABLE','boss',256,'timetable',45,1.46,[hex('vuln',2),atk(20),toll(23),guard(24),atk(10,3),buff(4)]),
+  foeRow('mother_of_cinders','MOTHER OF CINDERS','boss',272,'cindermother',18,1.47,[buff(3),atk(12,2),hex('curse',1),devour(5),atk(24),guard(26)]),
+  foeRow('dawn_warden','THE DAWN WARDEN','boss',290,'dawnwarden',38,1.52,[guard(28),atk(22),hex('weak',2),toll(25),atk(13,3),buff(3)]),
 ];
 const FOE_BY_ID = Object.fromEntries(FOE_POOL.map(f => [f.id, f]));
 function foesOfTier(tier) { return FOE_POOL.filter(f => f.tier === tier); }
@@ -150,6 +154,22 @@ const BOSS_PHASES = {
     moves: [devour(6),atk(25),atk(13,3),hex('weak',2),atk(33)],
     phase3: { name: 'BLACK SUN ECLIPSE', summon: 'ember_moth', ward: 24,
       moves: [atk(27),devour(8),atk(14,3),atk(34)] } },
+  glass_leviathan: { name: 'THE GLASS SEA BREAKS', summon: 'glasshouse_moth', ward: 26,
+    moves: [devour(6),atk(13,3),hex('weak',2),atk(26),buff(3)],
+    phase3: { name: 'SHATTERTIDE', summon: 'glasshouse_moth', ward: 22,
+      moves: [atk(15,3),devour(8),atk(29),hex('vuln',2)] } },
+  last_timetable: { name: 'EVERY TRAIN AT ONCE', summon: 'ticket_ghost', ward: 24,
+    moves: [toll(27),atk(24),hex('curse',1),atk(12,3),buff(4)],
+    phase3: { name: 'NO MORE DEPARTURES', summon: 'ticket_wraith', ward: 20,
+      moves: [toll(31),atk(14,3),atk(27),hex('vuln',2)] } },
+  mother_of_cinders: { name: 'THE CLUTCH HATCHES', summon: 'ember_moth', ward: 28,
+    moves: [devour(6),atk(25),hex('curse',1),atk(13,3),buff(4)],
+    phase3: { name: 'ALL HER CHILDREN BURN', summon: 'cinder_crow', ward: 22,
+      moves: [atk(28),devour(8),atk(15,3),hex('weak',2)] } },
+  dawn_warden: { name: 'THE GATE OF MORNING', summon: 'dawn_eater', ward: 30,
+    moves: [toll(28),atk(26),guard(26),atk(13,3),buff(3)],
+    phase3: { name: 'SUNRISE, REFUSED', summon: 'signal_saint', ward: 24,
+      moves: [atk(30),toll(33),atk(15,3),hex('weak',2)] } },
 };
 function intentLabel(move, foe) {
   if (move.kind === 'devour') {

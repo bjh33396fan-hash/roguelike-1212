@@ -1,5 +1,5 @@
 // ROLE: the story of EMBERLINE as data — why the last ember train runs,
-// three conductors with arcs of their own, the predecessor still on duty,
+// four conductors with arcs of their own, the predecessor still on duty,
 // three acts that foreshadow whichever boss waits at floor 15, seventeen
 // chained station events whose choices echo in the ending ledger, boss
 // confrontations, victory and defeat codas, and the tutorial. Engines
@@ -19,10 +19,12 @@ const STORY = {
       + 'At the end of the line waits the Ashen Terminus, the station '
       + 'that eats trains. Reach it, break it, and dawn can come back. '
       + 'Fail, and somewhere a conductor who looks like you lights a match.\n\n'
-      + 'Three conductors still answer the bell: Ash, who drives hot and '
+      + 'Four conductors still answer the bell: Ash, who drives hot and '
       + 'direct, Mara of the Night Mail, carrying letters the ash '
-      + 'could not burn, and Wren of the Signal Tower, who kept every '
-      + 'signal green for a train that never came. Whoever takes the '
+      + 'could not burn, Wren of the Signal Tower, who kept every '
+      + 'signal green for a train that never came, and Ivo of the Glass '
+      + 'Furnace, who blows dawn out of ash and broken bottles. '
+      + 'Whoever takes the '
       + 'throttle, the stations will '
       + 'remember what you did at the last one — a ticket kept, a signal '
       + 'mended, an ember planted — and answer for it down the line.',
@@ -60,7 +62,7 @@ const STORY = {
         + 'The Terminus was built to be the end of every journey, and it '
         + 'took the job literally: it swallows trains, crews and names, '
         + 'and burns them in a furnace the size of a cathedral — the '
-        + 'Black Sun Engine at its heart. One of the two will be waiting '
+        + 'Black Sun Engine at its heart. One of six will be waiting '
         + 'at floor 15. Your predecessor\'s last margin note says only: '
         + '"Burn the right cards."',
       button: 'Face the black terminus ▶',
@@ -104,6 +106,41 @@ const STORY = {
         + 'You open the furnace door. "Then choke on this."',
       button: 'Burn everything ▶',
     },
+    glass_leviathan: { kicker: 'FLOOR 15 · THE END OF THE LINE',
+      title: 'THE GLASS LEVIATHAN',
+      body: 'The ash desert ends in a sea of fused glass, and something '
+        + 'vast uncoils beneath it — every window of every burnt train, '
+        + 'melted into one shining serpent. It refracts your furnace '
+        + 'light back at you, hungry for the fire itself.\n\n'
+        + 'Your predecessor\'s voice rings inside its ribs like a bell '
+        + 'in a bottle. Crack the glass sea, and the light gets out.',
+      button: 'Burn everything ▶' },
+    last_timetable: { kicker: 'FLOOR 15 · THE END OF THE LINE',
+      title: 'THE LAST TIMETABLE',
+      body: 'It stands where the station should be: a departure board '
+        + 'the size of a cathedral, flipping through a century of '
+        + 'trains that never arrived. Your train is the last line. '
+        + 'The time column says NOW, and it is always NOW.\n\n'
+        + 'Tear your line off the board, or be scheduled forever.',
+      button: 'Burn everything ▶' },
+    mother_of_cinders: { kicker: 'FLOOR 15 · THE END OF THE LINE',
+      title: 'MOTHER OF CINDERS',
+      body: 'She folds wings of burnt timetable paper around a clutch '
+        + 'of ember eggs — every cinder the line ever shed, kept warm '
+        + 'for a hundred years. She looks at your furnace the way a '
+        + 'mother looks at a cradle.\n\n'
+        + '"One more," she says, in your predecessor\'s voice. '
+        + '"Give me one more, and rest."',
+      button: 'Burn everything ▶' },
+    dawn_warden: { kicker: 'FLOOR 15 · THE END OF THE LINE',
+      title: 'THE DAWN WARDEN',
+      body: 'At the end of the line stands a gate of morning, and '
+        + 'before it a warden in sunrise armour, shield raised against '
+        + 'the dark he was sworn to end. A century of guarding the '
+        + 'door has taught him only one word: NO.\n\n'
+        + 'The dawn is behind him. He will not step aside for names, '
+        + 'tickets, or mercy — only for a fire bright enough to blind him.',
+      button: 'Burn everything ▶' },
   },
   // Lines spoken when a named foe first blocks the line.
   foeLines: {
@@ -211,6 +248,53 @@ const STORY = {
       enrage: 'The boiler pressure climbs past every red line ever '
         + 'painted. The Engine will not be outwaited.',
     },
+    glass_leviathan: {
+      phase2: 'The glass sea breaks. The Leviathan rises through its '
+        + 'own reflection, shedding windows like scales.',
+      phase3: '"SHATTERTIDE," the shards sing. Every edge on the '
+        + 'platform turns toward your throat.',
+      emberHigh: 'Your fire doubles in a thousand panes. The '
+        + 'Leviathan leans closer, drinking the light.',
+      playerLow: 'Your reflection in the glass is already lying down.',
+      bossLow: 'Cracks of morning run through the serpent. Somewhere '
+        + 'inside, a man is knocking to be let out.',
+      enrage: 'The glass sea boils. The tide is coming in, edge first.',
+    },
+    last_timetable: {
+      phase2: 'Every board flips at once: EVERY TRAIN, ARRIVING NOW.',
+      phase3: '"NO MORE DEPARTURES," the Timetable spells. '
+        + '"THIS LINE TERMINATES IN YOU."',
+      emberHigh: 'Your fire lights the board from behind. For a '
+        + 'moment every line reads: HOME.',
+      playerLow: '"DELAYED," it prints beside your name. "CANCELLED."',
+      bossLow: 'Letters fall like ash. One line refuses to flip: yours.',
+      enrage: 'The flipping becomes a roar. Time itself is late.',
+    },
+    mother_of_cinders: {
+      phase2: 'The clutch cracks open. A hundred ember children '
+        + 'rise around her wings, calling for warmth.',
+      phase3: '"ALL MY CHILDREN BURN," she cries, and the sky '
+        + 'fills with falling fire.',
+      emberHigh: '"Such a warm cradle," she sighs, reaching for '
+        + 'your furnace with both wings.',
+      playerLow: '"Rest now," she croons. "I will keep you warm."',
+      bossLow: 'Her wings droop. One egg, unhatched, holds a '
+        + 'familiar voice saying your name.',
+      enrage: 'She beats her wings and the whole platform snows sparks.',
+    },
+    dawn_warden: {
+      phase2: 'The Warden raises his shield and the gate of morning '
+        + 'blazes behind him. "NONE PASS UNBURNED."',
+      phase3: '"SUNRISE, REFUSED," he roars, and drives his sword '
+        + 'into the rails. The line itself screams.',
+      emberHigh: 'Your fire rivals the gate. For the first time in '
+        + 'a century, the Warden squints.',
+      playerLow: '"KNEEL," he says, almost gently. "THE DARK IS KINDER."',
+      bossLow: 'Light leaks through the cracks in his armour. He '
+        + 'is made of the morning he guards.',
+      enrage: 'His armour ignites. The gate will open over his ashes '
+        + 'or yours.',
+    },
   },
   victory: {
     ashen_terminus: 'The departure boards go blank, one by one, like '
@@ -226,10 +310,31 @@ const STORY = {
       + 'Every name it swallowed comes back as birdsong. Yours. Your '
       + 'predecessor\'s. The whole line, free at last — and your little '
       + 'train, still burning, rolls into the morning.',
+    glass_leviathan: 'The glass sea shatters into a million harmless '
+      + 'windows, and through every one of them the sun comes up. The '
+      + 'Leviathan settles into the sand as a reef of clear glass, '
+      + 'already cooling, already ordinary.\n\n'
+      + 'Your predecessor steps out of the largest pane, blinking. '
+      + '"Good run, conductor," he says. "Mind the edges."',
+    last_timetable: 'The great board flips one final time — '
+      + 'DEPARTED, ON TIME — and goes blank and peaceful. A century '
+      + 'of cancelled trains sighs out of the rails at once.\n\n'
+      + 'On the empty platform, your predecessor folds his timetable '
+      + 'into a paper bird and lets it go. It flies toward the sunrise.',
+    mother_of_cinders: 'The Mother folds her wings one last time and '
+      + 'settles over her clutch as it cools into ordinary ash. The '
+      + 'ember children rise as sparks, then as birds, then as morning.\n\n'
+      + 'One egg remains. It hatches into your predecessor\'s laugh, '
+      + 'and then into the man himself, hat in hand, finally off duty.',
+    dawn_warden: 'The Warden kneels, and his armour opens like a '
+      + 'door. The gate of morning swings wide on silent hinges, and '
+      + 'a hundred years of sunrise pours down the line at once.\n\n'
+      + '"PASS," he says, and is gone into the light he guarded. '
+      + 'Your little train, still burning, rolls through after him.',
   },
   // Each conductor carries a private reason down the line; the opening,
-  // both act interludes and the ending speak to it, so Ash, Mara and Wren
-  // are three tellings of the same last run, not three stat blocks.
+  // both act interludes and the ending speak to it, so Ash, Mara, Wren
+  // and Ivo are four tellings of the same last run, not four stat blocks.
   conductors: {
     ash: {
       epithet: 'the stoker who would not bank the fire',
@@ -311,6 +416,34 @@ const STORY = {
         + 'a child climbs the stairs, reads the logbook, and starts '
         + 'trimming lamps — because a signal is a promise.',
     },
+    ivo: {
+      epithet: 'the glassblower who bottled the dawn',
+      opening: 'You are Ivo of the Glass Furnace. When the ash took '
+        + 'the sun, you were blowing bottles in a siding kiln, and you '
+        + 'caught the last sunrise in green glass by accident. It has '
+        + 'glowed in your cab ever since, too small to warm anyone, '
+        + 'too bright to throw away. Tonight you drive it back to '
+        + 'where it fell, and break the bottle open on the Terminus.',
+      act2: 'The rust yards are full of your old work: signal lenses, '
+        + 'lamp chimneys, a thousand panes the ash has filmed grey. '
+        + 'Your predecessor taught you to anneal — cool slow, or the '
+        + 'glass remembers the fire and cracks. He is up the line now, '
+        + 'punching tickets for the station that eats trains, cooled '
+        + 'too fast. You mean to warm him back through.',
+      act3: 'The bottle of sunrise ticks against the boiler, brighter '
+        + 'with every floor, as if it knows the way home. The Terminus '
+        + 'wants it sealed forever, one more name in its dark glass. '
+        + 'You have a prism for a furnace window, a deck like a '
+        + 'blowpipe, and a dawn to deliver. Blow.',
+      victory: 'Ivo breaks the bottle on the Terminus steps and the '
+        + 'sunrise goes up all at once, a century late and exactly on '
+        + 'time. He keeps one shard, green as the first morning, and '
+        + 'sets it in the cab window where the light comes through.',
+      defeat: 'The bottle is found years later in the ash, still '
+        + 'glowing, unbroken. Somewhere a child holds it up to the '
+        + 'grey sky and sees, for a second, what morning used to look '
+        + 'like — and starts walking the line to give it back.',
+    },
   },
   // The boss is chosen at departure and foreshadowed all run: each act
   // interlude ends by naming what waits, so floor 15 is a payoff, not
@@ -339,6 +472,35 @@ const STORY = {
         + 'your predecessor\'s name for fuel and kept his voice '
         + 'for the whistle. Yours is next on the manifest — '
         + 'unless the fire in your cab burns brighter.',
+    },
+    glass_leviathan: {
+      act2: 'The ash under the rails has begun to shine like bottle '
+        + 'glass. Something vast is swimming beneath the desert, '
+        + 'following your furnace light.',
+      act3: 'The glass sea is visible now, and your reflection in it '
+        + 'is waving you closer. The Leviathan has your predecessor '
+        + 'in its ribs. Break the surface.',
+    },
+    last_timetable: {
+      act2: 'Every station clock shows the same time, and it is '
+        + 'always the minute your train should have arrived. The '
+        + 'Last Timetable is keeping your place.',
+      act3: 'Departure boards line the track now, all flipping to '
+        + 'your name. Do not let it schedule you.',
+    },
+    mother_of_cinders: {
+      act2: 'Ember eggs line the sidings, warm as held hands. The '
+        + 'Mother of Cinders is counting her children. She has '
+        + 'noticed yours is missing.',
+      act3: 'Wings of burnt paper shadow the track. She is crooning '
+        + 'your predecessor\'s lullaby. Do not rest.',
+    },
+    dawn_warden: {
+      act2: 'Far down the line, a gate of morning glows behind a '
+        + 'figure in sunrise armour. The Dawn Warden has held that '
+        + 'door for a century. He has never once stepped aside.',
+      act3: 'His shield is visible now, bright as a second sun. '
+        + 'Burn brighter, or be refused.',
     },
   },
   // Defeat reads differently by how far the line let you get.
@@ -580,7 +742,7 @@ const TUTORIAL_STEPS = [
     + 'rails: battles for cards, elites for relics, rests to heal or '
     + 'upgrade, shops, events with long memories, treasure. The name '
     + 'plates say where each line goes — pick your risk.'],
-  ['TAKE THE CARD THAT FITS', 'Rewards offer cards from a 332-card '
+  ['TAKE THE CARD THAT FITS', 'Rewards offer cards from a 380-card '
     + 'pool. A FITS tag marks cards that feed a chain you already run; '
     + 'skipping is allowed and often right. A lean deck burns hotter.'],
   ['END THE TURN', 'When your energy is spent, press END TURN (key E). '

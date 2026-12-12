@@ -1,8 +1,8 @@
 // ROLE: card faces and shared chrome for EMBERLINE — paper cards with a cost
 // gem, rarity frame, a parametric SVG art medallion (one shared skeleton,
-// a data row per motif, a per-card accent so no two of the 332 cards look
+// a data row per motif, a per-card accent so no two of the 380 cards look
 // alike) and rules text readable at a glance, drawn SVG icons for all
-// 132 relics and 60 potions from the same skeleton, the archetype chain
+// 168 relics and 96 potions from the same skeleton, the archetype chain
 // system (four suits plus each conductor's own chain, read live off the
 // battle so hand cards glow the moment their payoff is armed, the deck
 // view charts the build, and reward cards say which chain they fit),
@@ -379,6 +379,9 @@ const CHAINS = {
   wren: { icon: '🚦', label: 'SIGNAL TOWER', arch: 'block',
     feed: 'hold 8+ Block', power: 'Signal Tower Rite · Iron Lungs',
     gear: 'Signal Bell · Iron Potion' },
+  ivo: { icon: '🔮', label: 'GLASS FURNACE', arch: 'draw',
+    feed: 'first burn each turn draws', power: 'Glass Furnace Rite',
+    gear: 'Glass Conductor · Stoker\'s Glove' },
 };
 const CHAIN_FX = {
   burn: ['burnScale', 'burnRandom', 'emberPerBurn', 'burnGateBlock',
@@ -405,6 +408,7 @@ const POWER_CHAIN = {
   furnace_oath: 'ash', evercoal: 'ash',
   magenta_scarf: 'mara', postmistress: 'mara',
   signal_tower_rite: 'wren',
+  glass_furnace_rite: 'ivo',
 };
 function cardChainIds(def) {
   const kinds = new Set();
@@ -414,7 +418,7 @@ function cardChainIds(def) {
   }
   const ids = Object.keys(CHAIN_FX).filter(id =>
     CHAIN_FX[id].some(k => kinds.has(k)) || kinds.has('chain:' + id));
-  for (const own of ['ash', 'mara', 'wren']) {
+  for (const own of ['ash', 'mara', 'wren', 'ivo']) {
     if (kinds.has('chain:' + own) && !ids.includes(own)) ids.push(own);
   }
   if (def.only && !ids.includes(def.only)) ids.push(def.only);
@@ -445,9 +449,13 @@ function chainState() {
         ? { count: c.block, live: c.block >= 8,
             hot: c.block >= 16 || !!c.powers.signal_tower_rite,
             note: 'road held' }
-        : { count: c.cardsPlayed, live: c.cardsPlayed >= 1,
-            hot: !!(c.powers.magenta_scarf || c.powers.postmistress),
-            note: 'mail answered' },
+        : own === 'ivo'
+          ? { count: c.burnsThisTurn, live: c.burnsThisTurn >= 1,
+              hot: !!c.powers.glass_furnace_rite,
+              note: 'prism refracts' }
+          : { count: c.cardsPlayed, live: c.cardsPlayed >= 1,
+              hot: !!(c.powers.magenta_scarf || c.powers.postmistress),
+              note: 'mail answered' },
   };
 }
 function chainBarHtml() {
@@ -570,7 +578,7 @@ function deckFitTag(inst) {
     (b === G.run.conductor) - (a === G.run.conductor));
   for (const id of ids) {
     if (!CHAINS[id]) continue;
-    if (id === 'ash' || id === 'mara' || id === 'wren') {
+    if (id === 'ash' || id === 'mara' || id === 'wren' || id === 'ivo') {
       if (G.run.conductor === id) return CHAINS[id].icon + ' FITS '
         + CHAINS[id].label;
       continue;
@@ -663,7 +671,7 @@ function cardArtSvg(def) {
     + subject + foil + '</svg>';
 }
 // Relics and potions draw from the same motif skeleton as the cards:
-// one row per item, so all 132 relics and 60 potions get a unique drawn
+// one row per item, so all 168 relics and 96 potions get a unique drawn
 // icon in the top bar, the shop and the reward screen alike.
 const ITEM_MOTIFS = {
   brass_key: ['key', '#e8b93d', '#fff3d6'], iron_lantern: ['lantern', '#ffb35c', '#3a3a4a'],

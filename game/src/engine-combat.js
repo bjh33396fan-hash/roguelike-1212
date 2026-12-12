@@ -1,7 +1,8 @@
 // ROLE: the combat engine of EMBERLINE — turns, energy, the furnace-burn
 // rule (any hand card burns for +1 energy and +1 Ember; Mara's first burn
-// each turn also raises Block, and Wren keeps up to 6 Block between
-// turns), persistent Powers triggering each turn and
+// each turn also raises Block, Wren keeps up to 6 Block between
+// turns, and Ivo's first burn each turn refracts into a drawn card),
+// persistent Powers triggering each turn and
 // on every burn, X-cost, Combo and Echo cards, Retain,
 // curses that punish an unburned hand, three-phase bosses whose signature
 // intents collect tolls and devour Ember while they talk through the fight,
@@ -22,7 +23,7 @@ function hasRelic(id) { return G.run.relics.includes(id); }
 // Gen19 relics carry a data effect [when, kind, n] instead of a bespoke
 // flag each: start / eliteStart / turn / burn / firstBurn /
 // firstBurnTurn / firstAttack / win / eliteWin / gain. One hook table
-// fires them all, so 132 relics stay honest without 132 code paths.
+// fires them all, so 168 relics stay honest without 168 code paths.
 function applyRelicFx(kind, n) {
   const c = G.combat;
   if (kind === 'heal') { G.run.hp = Math.min(G.run.maxHp, G.run.hp + n); return; }
@@ -619,6 +620,11 @@ function burnHandCard(handIndex, byEffect) {
     c.block += 3;
     addFloater(20, 42, '+3 BLOCK — NIGHT MAIL', 'floater-block');
   }
+  // Ivo's Glass Furnace passive: the first burn refracts into a card.
+  if (G.run.conductor === 'ivo' && c.burnsThisTurn === 1) {
+    drawCards(1);
+    addFloater(20, 42, '+1 CARD — GLASS FURNACE', 'floater-buff');
+  }
   if (cardDef(inst).type === 'curse' && hasRelic('ashen_thimble')) healPlayer(4);
   if (hasRelic('kiln_mittens')) healPlayer(1);
   relicFx('burn');
@@ -631,6 +637,11 @@ function burnHandCard(handIndex, byEffect) {
     if (c.powers.furnace_oath >= 2) drawCards(1);
   }
   if (c.burnsThisTurn === 1 && c.powers.magenta_scarf) healPlayer(c.powers.magenta_scarf);
+  if (c.burnsThisTurn === 1 && c.powers.glass_furnace_rite) {
+    drawCards(c.powers.glass_furnace_rite);
+    c.ember += 1;
+    addFloater(20, 46, 'PRISM REFRACTS — GLASS FURNACE', 'floater-buff');
+  }
   if (c.burnsThisTurn === 1 && hasRelic('mail_sack')) {
     c.block += 4;
     addFloater(20, 42, '+4 BLOCK — MAIL SACK', 'floater-block');

@@ -1,8 +1,8 @@
 // ROLE: every non-battle screen of EMBERLINE — title over the same big
-// train as the battle screen (3 conductors to choose from, Ascension
+// train as the battle screen (4 conductors to choose from, Ascension
 // ladder, daily seed, and count chips that open the codex), the full
-// searchable codex — 332 cards, 100 foes with intent cycles, 132
-// relics, 72 events, 60 potions and the keyword dictionary — story
+// searchable codex — 380 cards, 104 foes with intent cycles, 168
+// relics, 108 events, 96 potions and the keyword dictionary — story
 // interlude cards,
 // the 15-floor map of rooms on rails ending at the foreshadowed boss,
 // card rewards, rest, shop, chained events, and endings with the full
@@ -62,7 +62,7 @@ function titleHtml() {
     + '<div class="title-panel">'
     + '<h1 class="game-title">EMBERLINE</h1>'
     + '<p class="title-hook">BURN YOUR HAND TO FEED THE FIRE</p>'
-    + '<p class="title-sub">The ash took the sun a century ago. Three conductors still drive '
+    + '<p class="title-sub">The ash took the sun a century ago. Four conductors still drive '
     + 'the last ember train across the ash desert — every card in your hand can be played, '
     + 'or burned in the furnace for energy and Ember. Climb 15 floors of rooms and break '
     + 'the station that eats trains, or become the next name on its boards.</p>'
@@ -130,7 +130,7 @@ const CODEX_TABS = [
 const CODEX_FILTERS = {
   cards: [['all', 'All'], ['attack', 'Attacks'], ['skill', 'Skills'],
     ['power', 'Powers'], ['curse', 'Curses'], ['ash', 'Ash only'], ['mara', 'Mara only'],
-    ['wren', 'Wren only']],
+    ['wren', 'Wren only'], ['ivo', 'Ivo only']],
   foes: [['all', 'All'], ['normal', 'Line-haunters'], ['elite', 'Elites'], ['boss', 'Bosses']],
   relics: [['all', 'All'], ['any', 'Anywhere'], ['elite', 'Elites'],
     ['shop', 'Shops'], ['treasure', 'Treasure'], ['event', 'Events']],

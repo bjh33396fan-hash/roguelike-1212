@@ -1,12 +1,12 @@
-// ROLE: the 332-card pool of EMBERLINE as one data table — attacks, skills,
+// ROLE: the 380-card pool of EMBERLINE as one data table — attacks, skills,
 // persistent Powers, X-cost finishers, Retain, Combo, Echo, Departure
 // (scales with how long the battle has lasted), spend-the-fire and
-// block-strike cards, thirty-six conductor-only cards (twelve each for
-// Ash, Mara and Wren, offered only to their conductor), and 6 curses the
-// line can force into your deck. Every
+// block-strike cards, forty-eight conductor-only cards (twelve each for
+// Ash, Mara, Wren and Ivo, offered only to their conductor), and 6 curses
+// the line can force into your deck. Every
 // card can be played for its cost, or burned in the furnace for +1 energy
 // and +1 Ember. Four archetypes run through the pool: burn, Ember, Thorns
-// and draw, and three conductors start from different decks and relics over
+// and draw, and four conductors start from different decks and relics over
 // the same pool. Effects are data rows the combat engine interprets, so a
 // new card is a row.
 'use strict';
@@ -375,6 +375,60 @@ const CARD_POOL = [
   cardRow('set_the_road','Set the Road',1,'skill','uncommon','signal','Wren only. Retain. Gain 8 Block next turn.',[['nextBlock',8]],'Wren only. Retain. Gain 12 Block next turn.',[['nextBlock',12]],{ only: 'wren', retain: true }),
   cardRow('all_clear','All Clear',2,'skill','rare','signal','Wren only. Gain 18 Block. Draw 2 cards.',[['block',18],['draw',2]],'Wren only. Gain 24 Block. Draw 2 cards.',[['block',24],['draw',2]],{ only: 'wren' }),
   cardRow('the_last_signal','The Last Signal',3,'attack','rare','signal','Wren only. Departure: deal 7 damage for each turn this battle has lasted (max 5). Gain 10 Block.',[['turnStrike',7],['block',10]],'Wren only. Departure: deal 9 damage for each turn this battle has lasted (max 5). Gain 14 Block.',[['turnStrike',9],['block',14]],{ only: 'wren' }),
+  // --- gen63: Ivo of the Glass Furnace, twelve cards of his own ---
+  // The fourth conductor blows glass from ash: burns refract into draw,
+  // Ember bends through prisms, and the furnace window itself fights.
+  cardRow('prism_jab','Prism Jab',0,'attack','common','flare','Ivo only. Deal 5 damage. If you burned a card this turn, draw 1 card.',[['dmg',5],['burnGateDraw',1]],'Ivo only. Deal 7 damage. If you burned a card this turn, draw 1 card.',[['dmg',7],['burnGateDraw',1]],{ only: 'ivo' }),
+  cardRow('glass_shard','Glass Shard',1,'attack','common','blade','Ivo only. Deal 8 damage. Apply 2 Smolder.',[['dmg',8],['poison',2]],'Ivo only. Deal 11 damage. Apply 3 Smolder.',[['dmg',11],['poison',3]],{ only: 'ivo' }),
+  cardRow('anneal','Anneal',1,'skill','common','wall','Ivo only. Gain 8 Block. Gain 1 Ember.',[['block',8],['ember',1]],'Ivo only. Gain 11 Block. Gain 1 Ember.',[['block',11],['ember',1]],{ only: 'ivo' }),
+  cardRow('refract','Refract',1,'skill','common','flare','Ivo only. Draw 2 cards. Gain 1 Ember.',[['draw',2],['ember',1]],'Ivo only. Draw 2 cards. Gain 2 Ember.',[['draw',2],['ember',2]],{ only: 'ivo' }),
+  cardRow('glass_furnace_rite','Glass Furnace Rite',1,'power','uncommon','furnace','Ivo only. Power: your first burn each turn also draws 1 card and gains 1 Ember.',[['power','glass_furnace_rite',1]],'Ivo only. Power: your first burn each turn also draws 2 cards and gains 1 Ember.',[['power','glass_furnace_rite',2]],{ only: 'ivo' }),
+  cardRow('kiln_window','Kiln Window',1,'skill','uncommon','lantern','Ivo only. Retain. Gain 7 Block. Draw 1 card.',[['block',7],['draw',1]],'Ivo only. Retain. Gain 10 Block. Draw 1 card.',[['block',10],['draw',1]],{ only: 'ivo', retain: true }),
+  cardRow('spectrum_arc','Spectrum Arc',2,'attack','uncommon','arc','Ivo only. Deal 7 damage to ALL foes. Apply 1 Vulnerable to ALL foes.',[['dmgAll',7],['vulnAll',1]],'Ivo only. Deal 10 damage to ALL foes. Apply 1 Vulnerable to ALL foes.',[['dmgAll',10],['vulnAll',1]],{ only: 'ivo' }),
+  cardRow('blowpipe_swing','Blowpipe Swing',1,'attack','uncommon','poker','Ivo only. Deal 6 damage twice. Gain 1 Ember.',[['dmg',6],['dmg',6],['ember',1]],'Ivo only. Deal 8 damage twice. Gain 1 Ember.',[['dmg',8],['dmg',8],['ember',1]],{ only: 'ivo' }),
+  cardRow('molten_lens','Molten Lens',1,'skill','uncommon','sun','Ivo only. Gain 2 Ember. If you burned a card this turn, gain 8 Block.',[['ember',2],['burnGateBlock',8]],'Ivo only. Gain 3 Ember. If you burned a card this turn, gain 11 Block.',[['ember',3],['burnGateBlock',11]],{ only: 'ivo' }),
+  cardRow('shatterpoint','Shatterpoint',2,'attack','uncommon','blade','Ivo only. Deal damage equal to 3× your Ember.',[['emberDmg',3]],'Ivo only. Deal damage equal to 4× your Ember.',[['emberDmg',4]],{ only: 'ivo' }),
+  cardRow('dawn_prism','Dawn Prism',2,'skill','rare','sun','Ivo only. Gain 12 Block. Draw 2 cards. Gain 2 Ember.',[['block',12],['draw',2],['ember',2]],'Ivo only. Gain 16 Block. Draw 2 cards. Gain 3 Ember.',[['block',16],['draw',2],['ember',3]],{ only: 'ivo' }),
+  cardRow('the_glass_departure','The Glass Departure',3,'attack','rare','train','Ivo only. Departure: deal 8 damage to ALL foes for each turn this battle has lasted (max 5). Draw 1 card.',[['turnStrikeAll',8],['draw',1]],'Ivo only. Departure: deal 10 damage to ALL foes for each turn this battle has lasted (max 5). Draw 1 card.',[['turnStrikeAll',10],['draw',1]],{ only: 'ivo' }),
+  // --- gen68: the glassworks shelf, thirty-six shared cards ---
+  // Blown, annealed and prism-cut: glass for every conductor, tying
+  // burns to draw, Ember to light and Block to a mirror's edge.
+  cardRow('prism_edge','Prism Edge',1,'attack','common','blade','Deal 7 damage. Gain 1 Ember.',[['dmg',7],['ember',1]],'Deal 10 damage. Gain 1 Ember.',[['dmg',10],['ember',1]]),
+  cardRow('glass_needle','Glass Needle',0,'attack','common','spike','Deal 4 damage. Apply 1 Vulnerable.',[['dmg',4],['vuln',1]],'Deal 6 damage. Apply 1 Vulnerable.',[['dmg',6],['vuln',1]]),
+  cardRow('mirror_slap','Mirror Slap',1,'attack','common','mirror','Deal 6 damage. Gain 5 Block.',[['dmg',6],['block',5]],'Deal 8 damage. Gain 7 Block.',[['dmg',8],['block',7]]),
+  cardRow('shard_spray','Shard Spray',1,'attack','common','gravel','Deal 5 damage to ALL foes. Apply 1 Smolder to ALL foes.',[['dmgAll',5],['poisonAll',1]],'Deal 7 damage to ALL foes. Apply 2 Smolder to ALL foes.',[['dmgAll',7],['poisonAll',2]]),
+  cardRow('annealed_plate','Annealed Plate',1,'skill','common','plate','Gain 9 Block.',[['block',9]],'Gain 13 Block.',[['block',13]]),
+  cardRow('frosted_veil','Frosted Veil',1,'skill','common','veil','Gain 6 Block. Apply 1 Weak to ALL foes.',[['block',6],['weakAll',1]],'Gain 9 Block. Apply 1 Weak to ALL foes.',[['block',9],['weakAll',1]]),
+  cardRow('lens_polish','Lens Polish',0,'skill','common','mirror','Draw 1 card. Gain 1 Ember.',[['draw',1],['ember',1]],'Draw 2 cards. Gain 1 Ember.',[['draw',2],['ember',1]]),
+  cardRow('kiln_glow','Kiln Glow',1,'skill','common','furnace','Gain 2 Ember. Gain 4 Block.',[['ember',2],['block',4]],'Gain 3 Ember. Gain 6 Block.',[['ember',3],['block',6]]),
+  cardRow('bottle_sun','Bottled Sun',2,'attack','common','jar','Deal 13 damage. Gain 2 Ember.',[['dmg',13],['ember',2]],'Deal 17 damage. Gain 2 Ember.',[['dmg',17],['ember',2]]),
+  cardRow('pane_cutter','Pane Cutter',1,'attack','common','blade','Deal 8 damage. If you burned a card this turn, draw 1 card.',[['dmg',8],['burnGateDraw',1]],'Deal 11 damage. If you burned a card this turn, draw 1 card.',[['dmg',11],['burnGateDraw',1]]),
+  cardRow('glass_slipper','Glass Slipper',0,'skill','common','boot','Gain 1 energy. Gain 3 Block.',[['energy',1],['block',3]],'Gain 1 energy. Gain 6 Block.',[['energy',1],['block',6]]),
+  cardRow('warm_pane','Warm Pane',1,'skill','common','wall','Retain. Gain 7 Block. Heal 2 HP.',[['block',7],['heal',2]],'Retain. Gain 10 Block. Heal 3 HP.',[['block',10],['heal',3]],{ retain: true }),
+  cardRow('spectrum_lance','Spectrum Lance',2,'attack','uncommon','flare','Deal 16 damage. Apply 2 Vulnerable.',[['dmg',16],['vuln',2]],'Deal 21 damage. Apply 2 Vulnerable.',[['dmg',21],['vuln',2]]),
+  cardRow('refraction_field','Refraction Field',2,'skill','uncommon','mirror','Gain 12 Block. Draw 1 card.',[['block',12],['draw',1]],'Gain 16 Block. Draw 1 card.',[['block',16],['draw',1]]),
+  cardRow('prism_barrage','Prism Barrage',2,'attack','uncommon','spark','Deal 5 damage three times.',[['dmg',5],['dmg',5],['dmg',5]],'Deal 7 damage three times.',[['dmg',7],['dmg',7],['dmg',7]]),
+  cardRow('glasshouse','Glasshouse',1,'skill','uncommon','wall','Gain 8 Block. Gain 1 Dexterity.',[['block',8],['dex',1]],'Gain 11 Block. Gain 1 Dexterity.',[['block',11],['dex',1]]),
+  cardRow('molten_mirror','Molten Mirror',1,'attack','uncommon','mirror','Deal damage equal to your Block. Gain 1 Ember.',[['blockStrike',1],['ember',1]],'Deal damage equal to your Block. Gain 2 Ember.',[['blockStrike',1],['ember',2]]),
+  cardRow('shatter_song','Shatter Song',2,'attack','uncommon','bell','Deal 10 damage to ALL foes. Apply 1 Weak to ALL foes.',[['dmgAll',10],['weakAll',1]],'Deal 13 damage to ALL foes. Apply 1 Weak to ALL foes.',[['dmgAll',13],['weakAll',1]]),
+  cardRow('lens_of_dawn','Lens of Dawn',1,'skill','uncommon','sun','Draw 2 cards. Gain 2 Ember.',[['draw',2],['ember',2]],'Draw 3 cards. Gain 2 Ember.',[['draw',3],['ember',2]]),
+  cardRow('glass_thorns','Glass Thorns',1,'skill','uncommon','thorn','Gain 6 Thorns. Gain 6 Block.',[['thorns',6],['block',6]],'Gain 9 Thorns. Gain 8 Block.',[['thorns',9],['block',8]]),
+  cardRow('prism_engine','Prism Engine',2,'power','uncommon','gauge','Power: at the start of your turn, gain 1 Ember and 3 Block.',[['power','burning_heart',1],['block',3]],'Power: at the start of your turn, gain 2 Ember and 5 Block.',[['power','burning_heart',2],['block',5]]),
+  cardRow('annealing_rite','Annealing Rite',1,'power','uncommon','furnace','Power: at the start of your turn, gain 5 Block.',[['power','iron_lungs',5]],'Power: at the start of your turn, gain 8 Block.',[['power','iron_lungs',8]]),
+  cardRow('cracked_bell','Cracked Bell',1,'attack','uncommon','bell','Deal 9 damage. Echo: deal 4 damage.',[['dmg',9],['echoDmg',4]],'Deal 12 damage. Echo: deal 6 damage.',[['dmg',12],['echoDmg',6]]),
+  cardRow('glass_stair','Glass Stair',1,'skill','uncommon','signal','Gain 6 Block next turn. Draw 1 card.',[['nextBlock',6],['draw',1]],'Gain 10 Block next turn. Draw 1 card.',[['nextBlock',10],['draw',1]]),
+  cardRow('sun_through_pane','Sun Through the Pane',2,'attack','uncommon','sun','Deal damage equal to 2× your Ember. Draw 1 card.',[['emberDmg',2],['draw',1]],'Deal damage equal to 3× your Ember. Draw 1 card.',[['emberDmg',3],['draw',1]]),
+  cardRow('prism_vault','Prism Vault',2,'skill','uncommon','shield','Gain 16 Block. Gain 1 Ember.',[['block',16],['ember',1]],'Gain 21 Block. Gain 2 Ember.',[['block',21],['ember',2]]),
+  cardRow('glass_hound','Glass Hound',2,'attack','uncommon','hound','Deal 7 damage twice. Apply 2 Smolder.',[['dmg',7],['dmg',7],['poison',2]],'Deal 9 damage twice. Apply 3 Smolder.',[['dmg',9],['dmg',9],['poison',3]]),
+  cardRow('furnace_window','Furnace Window',1,'skill','uncommon','lantern','Retain. If you burned a card this turn, gain 12 Block.',[['burnGateBlock',12]],'Retain. If you burned a card this turn, gain 16 Block.',[['burnGateBlock',16]],{ retain: true }),
+  cardRow('glass_cathedral','Glass Cathedral',3,'attack','rare','saint','Deal 18 damage to ALL foes. Heal 6 HP.',[['dmgAll',18],['heal',6]],'Deal 24 damage to ALL foes. Heal 8 HP.',[['dmgAll',24],['heal',8]]),
+  cardRow('prism_crown_card','Prism Crown',2,'skill','rare','crown','Gain 2 Strength. Gain 2 Dexterity. Draw 1 card.',[['str',2],['dex',2],['draw',1]],'Gain 3 Strength. Gain 3 Dexterity. Draw 1 card.',[['str',3],['dex',3],['draw',1]]),
+  cardRow('glass_leviathan_card','Glass Leviathan',3,'attack','rare','dragon','Deal 14 damage three times. Gain 2 Ember.',[['dmg',14],['dmg',14],['dmg',14],['ember',2]],'Deal 18 damage three times. Gain 2 Ember.',[['dmg',18],['dmg',18],['dmg',18],['ember',2]]),
+  cardRow('last_light_lens','Last Light Lens',2,'skill','rare','sun','Draw 3 cards. Gain 3 Ember. Gain 8 Block.',[['draw',3],['ember',3],['block',8]],'Draw 4 cards. Gain 4 Ember. Gain 11 Block.',[['draw',4],['ember',4],['block',11]]),
+  cardRow('mirror_terminus','Mirror Terminus',3,'attack','rare','train','Departure: deal 9 damage for each turn this battle has lasted (max 5). Gain 12 Block.',[['turnStrike',9],['block',12]],'Departure: deal 12 damage for each turn this battle has lasted (max 5). Gain 16 Block.',[['turnStrike',12],['block',16]]),
+  cardRow('glass_dawn_vault_card','Glass Dawn Vault',2,'skill','rare','shield','Gain 20 Block. Heal 8 HP. Gain 2 Ember.',[['block',20],['heal',8],['ember',2]],'Gain 26 Block. Heal 11 HP. Gain 3 Ember.',[['block',26],['heal',11],['ember',3]]),
+  cardRow('spectrum_finale','Spectrum Finale',3,'attack','rare','flare','Deal 12 damage to ALL foes. Apply 2 Vulnerable to ALL foes. Gain 2 Ember.',[['dmgAll',12],['vulnAll',2],['ember',2]],'Deal 16 damage to ALL foes. Apply 2 Vulnerable to ALL foes. Gain 3 Ember.',[['dmgAll',16],['vulnAll',2],['ember',3]]),
+  cardRow('the_glass_sun','The Glass Sun',2,'power','rare','eclipse','Power: at the start of your turn, gain 2 Ember.',[['power','burning_heart',2]],'Power: at the start of your turn, gain 3 Ember.',[['power','burning_heart',3]]),
   cardRow('ash_curse','Ash Curse','✕','curse','curse','smoke','Unplayable. At end of turn, gain 1 Vulnerable. Burn it or suffer it.',[],'Unplayable. At end of turn, gain 1 Vulnerable. Burn it or suffer it.',[]),
   cardRow('debt_curse','Debt Curse','✕','curse','curse','coin','Unplayable. At end of turn, lose 10 gold. Burn it or suffer it.',[],'Unplayable. At end of turn, lose 10 gold. Burn it or suffer it.',[]),
   cardRow('ember_curse','Ember Curse','✕','curse','curse','flame','Unplayable. At end of turn, lose 2 Ember. Burn it or suffer it.',[],'Unplayable. At end of turn, lose 2 Ember. Burn it or suffer it.',[]),
@@ -385,11 +439,13 @@ const CARD_POOL = [
 const CARD_BY_ID = Object.fromEntries(CARD_POOL.map(c => [c.id, c]));
 const STARTER_DECK = ['coal_shovel','coal_shovel','coal_shovel','coal_shovel','cinder_cut',
   'iron_plate','iron_plate','cinder_cut','iron_plate','quick_shovel','coal_toss','ash_veil'];
-// Three conductors, one shared 332-card pool. Ash starts hot and direct;
+// Four conductors, one shared 380-card pool. Ash starts hot and direct;
 // Mara of the Night Mail starts leaner, thorned and card-hungry, and her
 // first burn each turn also raises 3 Block — the mail must get through.
 // Wren of the Signal Tower holds the road: up to 6 Block carries over
 // between her turns, so the wall she builds is never quite wasted.
+// Ivo of the Glass Furnace blows glass from ash: his first burn each
+// turn refracts through the furnace window and draws a card.
 const CONDUCTORS = [
   { id: 'ash', name: 'Conductor Ash', short: 'ASH', hp: 82,
     title: 'the last driver of the ember line',
@@ -415,6 +471,15 @@ const CONDUCTORS = [
     relic: 'signal_bell', potion: 'block_potion',
     look: { coat: '#5b2a86', coatDark: '#3d1c5c', scarf: '#ffd76a', cap: '#45206b',
       skin: '#e8b48c', hair: '#14100e', bun: true } },
+  { id: 'ivo', name: 'Ivo of the Glass Furnace', short: 'IVO', hp: 62,
+    title: 'he blows dawn out of ash and broken bottles',
+    passive: 'Glass Furnace: your first burn each turn also draws 1 card.',
+    deck: ['prism_jab', 'prism_jab', 'coal_shovel', 'coal_shovel',
+      'anneal', 'iron_plate', 'iron_plate', 'iron_plate',
+      'refract', 'quick_shovel', 'coal_toss', 'ash_veil'],
+    relic: 'glass_conductor', potion: 'draw_potion',
+    look: { coat: '#0e6e8c', coatDark: '#0a4d63', scarf: '#7df0ff', cap: '#0b5a73',
+      skin: '#d99a68', hair: '#241611', bun: false } },
 ];
 function conductorById(id) {
   return CONDUCTORS.find(c => c.id === id) || CONDUCTORS[0];

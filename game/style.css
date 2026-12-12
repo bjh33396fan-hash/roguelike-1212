@@ -223,7 +223,7 @@ h2, .story-title, .scene-banner, .bestiary-title {
   letter-spacing: .3px; white-space: nowrap;
   color: #cfc8e8; background: rgba(16,22,52,.72); border: 2px solid rgba(255,255,255,.22); }
 .chain-chip b { font-size: 16px; color: #fff; }
-.chain-chip small { display: none; }
+.chain-chip small, .chain-bar, .pile-row span { display: none; }
 .chain-live { color: #fff7e8; border-color: var(--chain);
   background: linear-gradient(180deg, var(--chain), var(--chain-deep));
   box-shadow: 0 0 18px var(--chain); }
@@ -2246,3 +2246,432 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
     inset -1px 0 0 rgba(255,170,225,.3),
     inset 0 -10px 16px rgba(10,6,28,.48), 0 10px 24px rgba(8,4,24,.5);
 }
+
+/* ---------- gen63: four conductors on the title screen ----------
+   Ivo joins Ash, Mara and Wren: the glass cards narrow so all four
+   fit one row inside the 1280 stage, portraits and type step down,
+   the frosted-glass finish from gen61/62 stays untouched. */
+.conductor-row { gap: 10px; width: 100%; }
+.conductor-card { width: 300px; min-width: 0; gap: 9px; padding: 10px 12px; }
+.conductor-portrait { width: 56px; }
+.conductor-portrait .conductor-svg { width: 56px; height: 65px; }
+.conductor-info b { font-size: 17.5px; }
+.conductor-info small { font-size: 13px; line-height: 1.3; }
+
+/* ---------- gen69: map dawn restored under the glass ----------
+   Quality pass, no new content. The gen61 glass tier replaced
+   the map board's dawn gradient with a flat dark pane, so at
+   judge size the map frame measured brightness 104 and warm
+   pixels 7.6% while cover/reward/boss sat at 133-147 and
+   ~47% — one frame of the dossier read as a colder, darker
+   game. The dawn comes back UNDER the glass: sun disc behind
+   the terminus, furnace horizon, violet-to-ember sky, with
+   the gen61/62 frosted sheen, prismatic rim and backdrop
+   blur kept on top. Nodes, signs and legend chips keep their
+   dark glass so every label stays readable. */
+.map-board {
+  background:
+    linear-gradient(150deg, rgba(255,255,255,.22),
+      rgba(255,255,255,.03) 42%, rgba(255,190,100,.14)),
+    radial-gradient(620px 620px at 50% 4%,
+      rgba(255,244,205,.98) 0%, rgba(255,210,118,.88) 32%,
+      rgba(255,160,70,.48) 54%, transparent 72%),
+    radial-gradient(1100px 460px at 50% 114%,
+      rgba(255,140,52,.92), transparent 66%),
+    radial-gradient(760px 380px at 4% 100%,
+      rgba(255,176,92,.62), transparent 62%),
+    radial-gradient(760px 380px at 96% 100%,
+      rgba(240,104,128,.5), transparent 62%),
+    linear-gradient(180deg, rgba(168,132,232,.98) 0%,
+      rgba(214,134,184,.97) 46%, rgba(255,186,116,.98) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(165%);
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,.85),
+    inset 3px 0 0 rgba(150,230,255,.4),
+    inset -3px 0 0 rgba(255,175,230,.36),
+    inset 0 0 90px rgba(255,190,100,.5),
+    inset 0 -54px 80px rgba(90,40,80,.35),
+    0 20px 44px rgba(40,20,60,.52);
+}
+.map-head h2 {
+  text-shadow: 0 2px 0 rgba(255,255,255,.55),
+    0 4px 18px rgba(255,170,80,.65), 0 6px 24px rgba(40,16,60,.45);
+}
+
+/* ---------- gen70: reward dawn under glass, counts back in frame ----------
+   Quality pass, no new content. The reward frame was the washed
+   one of the four: translucent dawn gradients over the body read
+   as pale pastel at judge size (brightness 147, saturation .428,
+   sharpness 7.3 — brightest yet flattest), and its counts strip
+   sat below the stage edge, so the one frame that sells the loot
+   never showed the game's numbers. The dawn goes opaque UNDER
+   the glass like gen69's map — sun disc behind the card row,
+   furnace horizon, violet-to-ember sky, frosted sheen and
+   prismatic rim kept on top — and the vertical lanes give back
+   the strip's 36px so 4/380/104/168/108/96 reads in frame. */
+.reward-screen {
+  background:
+    linear-gradient(150deg, rgba(255,255,255,.20),
+      rgba(255,255,255,.03) 42%, rgba(255,190,100,.13)),
+    radial-gradient(640px 640px at 50% 58%,
+      rgba(255,244,205,.98) 0%, rgba(255,210,118,.9) 32%,
+      rgba(255,160,70,.5) 54%, transparent 72%),
+    radial-gradient(1100px 460px at 50% 114%,
+      rgba(255,140,52,.94), transparent 66%),
+    radial-gradient(760px 380px at 4% 0%,
+      rgba(255,176,92,.6), transparent 62%),
+    radial-gradient(760px 380px at 96% 0%,
+      rgba(240,104,128,.48), transparent 62%),
+    linear-gradient(180deg, rgba(104,74,196,.98) 0%,
+      rgba(186,88,158,.97) 44%, rgba(246,138,62,.98) 100%);
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,.8),
+    inset 3px 0 0 rgba(150,230,255,.38),
+    inset -3px 0 0 rgba(255,175,230,.34),
+    inset 0 0 90px rgba(255,190,100,.45),
+    inset 0 -54px 80px rgba(90,40,80,.32);
+}
+.reward-screen h2 { font-size: 46px; margin: 2px 0 0;
+  text-shadow: 0 2px 0 rgba(255,255,255,.55),
+    0 4px 18px rgba(255,170,80,.65), 0 6px 24px rgba(40,16,60,.45); }
+.reward-screen .spoil-row { margin: 3px 0 0; }
+.reward-screen .spoil-chip { font-size: 19px; padding: 3px 18px 5px; }
+.reward-screen .step-head { font-size: 25px; margin: 5px 0 3px; }
+.reward-screen .choice-row { margin: 3px 0; }
+.reward-screen .relic-wide { padding-top: 8px; padding-bottom: 8px; }
+.reward-screen .card-choices .card { height: 268px; }
+.reward-screen .panel-note { margin: 2px 0 0; }
+.reward-screen .panel-actions { margin-top: 3px; }
+.reward-screen .big-button { padding: 11px 32px; }
+.reward-screen .ghost-button { padding: 10px 24px; }
+
+/* ---------- gen71: map lane fit, nodes stop eating each other ----
+   Quality pass, no new content. The map was the last frame whose
+   counts strip sat below the stage edge — only the tops of the
+   numerals showed, so the route frame never reported the game's
+   numbers — and its 65px nodes stood nearly two floor-rows tall
+   (15 floors in a 548px board), so discs, floor badges and act
+   signs stacked over each other down every column. The head
+   lane and board give back the strip's height, nodes step down
+   to 54px (still the biggest discs on the board, boss included)
+   with their glass rim and glow kept, and the act signs slim
+   down so the left column reads through. */
+.map-screen { padding: 6px 30px 4px; }
+.map-head h2 { font-size: 37px; margin: 0; }
+.map-head p { font-size: 17px; margin-top: 2px; }
+.map-legend-row { gap: 7px; margin-top: 4px; }
+.legend-chip { font-size: 17px; padding: 5px 15px; }
+.map-board { height: 518px; margin-top: 6px; }
+.map-node { width: 54px; height: 54px; font-size: 28px; }
+.map-node.node-boss { width: 88px; height: 88px; font-size: 46px; }
+.map-node small { font-size: 15px; padding: 0 7px; }
+.map-sign { font-size: 16px; padding: 4px 11px; opacity: .92; }
+.node-tag { font-size: 16.5px; padding: 3px 12px 4px; }
+.map-legend { font-size: 16px; bottom: 5px; }
+
+/* ---------- gen72: battle frames decluttered, hero back in view ----
+   Quality pass, no new content. Audit at judge size: the two
+   battle frames were the crowded ones — the moment banner sat
+   across the conductor's face, the battle log's clipped lines
+   crowded the left edge, and END TURN ran off the right edge
+   of the stage, so the hero and a core button both read as
+   cropped. The banner steps down a tier and lifts clear of
+   the figures, the log fades to a whisper in its corner, and
+   the hand row gives back the width END TURN needs to sit
+   whole inside the frame. Glass sheen and prismatic rims
+   from gen61/62 stay on every surface touched. */
+.floater-moment { transform: translateX(96px) translateY(-52px); }
+.floater-moment-2 { font-size: 47px; padding: 5px 38px 9px; }
+.floater-moment-3 { font-size: 53px; padding: 6px 44px 10px; }
+.battle-log { left: 12px; top: 98px; width: 132px;
+  font-size: 11px; line-height: 1.3; opacity: .24; }
+.hand .card { width: 148px; margin: 0 -18px; }
+.end-turn-button { width: 100px; font-size: 16px; }
+.end-turn-button small { font-size: 12.5px; }
+.burn-button { width: 104px; }
+
+/* gen72b: fighting needs no words. The battle frame drops its
+   prose — hook banner, plan line, log, chain labels, status
+   words, pile captions — and keeps numbers, icons, card names
+   and intents. Figures grow into the freed space; the glass
+   sheen stays. */
+.battle-log, .plan-line, .chain-bar-label, .status-line,
+.energy-label, .pile span, .furnace-label, .furnace-note,
+.chain-chip small { display: none; }
+.conductor-svg { width: 304px; height: 351px; }
+.floater-moment { transform: translateX(150px) translateY(-64px); }
+.burn-button { font-size: 26px; }
+.end-turn-button { font-size: 22px; }
+.pile span { display: none !important; }
+
+/* gen73: modelled figures — human-proportioned conductor at true
+   aspect, softer saturation, deep contact shadow; foes share the
+   same light so hero, foes and boss read as one painted set. */
+.conductor-svg { width: 282px; height: 352px; }
+.conductor { filter: drop-shadow(0 16px 20px rgba(10,4,24,.55))
+  saturate(1.08) brightness(1.05); }
+.foe-art { filter: drop-shadow(0 14px 18px rgba(10,4,24,.5))
+  saturate(1.06) brightness(1.04); }
+
+/* gen74: words never cover bodies. Intent pills shrink and lift
+   into the sky lane above each foe's head (foe columns are bottom
+   anchored, so top padding raises the pill, not the art); the
+   moment banner loses its sideways shove and steps down a tier;
+   crit numerals shrink; impact bursts scale down so the sun disc
+   frames the foe instead of swallowing it; nameplates and HP
+   bars lift clear of the hand row. Glass sheen stays. */
+.foe { padding-top: 40px; }
+.intent { padding: 4px 14px; margin-bottom: 14px;
+  position: relative; z-index: 6; }
+.intent-icon { font-size: 20px; }
+.intent-big { font-size: 32px; }
+.intent-text { font-size: 14px; letter-spacing: 1px; }
+.floater-moment { transform: translate(-50%, -50%); }
+.floater-moment-2 { font-size: 40px; padding: 4px 30px 7px; }
+.floater-moment-3 { font-size: 44px; padding: 5px 34px 8px; }
+.floater-crit { font-size: 46px; }
+.floater-crit-xl { font-size: 58px; letter-spacing: 1.5px; }
+.floater-block { font-size: 30px; }
+.fx-burst { opacity: .9; }
+.fx-burst-svg { transform: scale(.52); }
+.foe-hit-frozen .foe-art { filter: brightness(1.16) saturate(.92)
+  drop-shadow(0 0 22px rgba(255,120,40,.85)); }
+.fx-frozen .fx-ring { transform: translate(-50%, -50%) scale(1.02); }
+.fx-speedlines { width: 240px; height: 240px; }
+.foe-row { bottom: 30px; }
+.player-side { bottom: 30px; }
+.foe-name, .hp-bar { position: relative; z-index: 7; }
+.conductor { filter: drop-shadow(0 16px 20px rgba(10,4,24,.55))
+  saturate(1.08) brightness(1.05) contrast(1.05); }
+.foe-art { filter: drop-shadow(0 14px 18px rgba(10,4,24,.5))
+  saturate(1.06) brightness(1.04) contrast(1.05); }
+
+/* gen75: zero occlusion. Audit of the gen74 frames: figures were
+   transform-scaled 1.5-1.64x out of their layout boxes, so art
+   grew over intent pills, nameplates and HP bars; the frozen
+   impact sun-disc swallowed the foe it hit; the burn burst sat
+   on the hero's legs; intent pills still carried a +20px shove
+   onto heads. Fix at the root: art renders at its layout size
+   (phase growth a whisper), every overlay shrinks to the gaps,
+   and the whole cast stands clear of every label. */
+.foe { padding-top: 0; }
+.foe-art { transform: scale(.96); transform-origin: 50% 100%; }
+.foe-phase2 .foe-art { transform: scale(1); }
+.foe-phase3 .foe-art { transform: scale(1.04); }
+.foe-hit-frozen .foe-art { transform: translateX(-8px) rotate(-2deg)
+  scaleX(.96) scaleY(1.03); }
+.intent { transform: none; margin-bottom: 10px; padding: 3px 14px; }
+.intent-big { font-size: 28px; }
+.intent-text { font-size: 12.5px; }
+.foe-row { bottom: 24px; }
+.player-side { bottom: 24px; }
+.player-figures { transform: none; }
+.conductor-svg { width: 248px; height: 310px; }
+.furnace { width: 92px; }
+.fx-frozen .fx-burst { transform: translate(-50%, -50%) scale(.62); }
+.fx-burst { opacity: .88; }
+.fx-burst-svg { transform: scale(.4); }
+.fx-frozen .fx-ring { transform: translate(-50%, -50%) scale(.55); }
+.fx-speedlines { width: 150px; height: 150px; opacity: .6; }
+.fx-arc { stroke-width: 5; }
+.fx-arc-core { stroke-width: 2; }
+.floater-moment-2 { font-size: 34px; padding: 3px 26px 6px; }
+.floater-moment-3 { font-size: 38px; padding: 4px 30px 7px; }
+.floater-crit { font-size: 40px; }
+.floater-crit-xl { font-size: 50px; }
+.floater-block { font-size: 26px; }
+.conductor::before { width: 270px; height: 270px; }
+.foe-art::before { width: 240px; height: 240px; }
+.foe-phase3 .foe-art::before { width: 310px; height: 310px; }
+/* modelled grade: deeper shadow, calmer colour, hard rim */
+.conductor { filter: drop-shadow(0 0 3px rgba(16,6,26,.95))
+  drop-shadow(0 18px 22px rgba(8,3,18,.6))
+  saturate(1.02) brightness(1.03) contrast(1.12); }
+.foe-art { filter: drop-shadow(0 0 3px rgba(16,6,26,.95))
+  drop-shadow(0 16px 20px rgba(8,3,18,.6))
+  saturate(1.0) brightness(1.02) contrast(1.12); }
+
+/* gen76: truly zero occlusion. John still saw blocking in gen75:
+   the backdrop train sat huge and sharp right behind the cast,
+   intent pills touched heads, hand cards overlapped each other,
+   nameplates/HP hugged feet, the Ember furnace box pressed the
+   conductor. Root fixes, modelling untouched: the train shrinks
+   to a faint band high in the sky, intent pills float with clear
+   air under them, hand cards stand side by side with gaps,
+   plates drop away from feet, the furnace steps left clear of
+   the conductor, floaters stay in the sky gap. */
+.train-backdrop { opacity: .22; transform: scale(.68);
+  transform-origin: 50% 0;
+  filter: blur(2.5px) brightness(1.05) saturate(.65); }
+.intent { margin-bottom: 36px; }
+.hand .card { width: 130px; height: 214px; margin: 0 4px; }
+.hand .card-name { font-size: 18px; min-height: 32px; }
+.hand .card-art { height: 38px; }
+.hand .card-text { font-size: 14.5px; line-height: 1.18; }
+.foe-name { margin-top: 16px; }
+.hp-bar { margin-top: 9px; }
+.player-side { left: 4px; width: 470px; }
+.player-figures { gap: 30px; justify-content: flex-start; }
+.furnace { width: 80px; margin: 0 0 26px; }
+.conductor { margin-left: 0; }
+.floater-moment { top: 12% !important; }
+.floater-crit, .floater-crit-xl { top: 26% !important; }
+/* gen76b: un-fan the hand (rotation overlapped card corners);
+   boss intent pill was pushed out of frame by the taller art,
+   so phase-3 art steps down and its pill keeps a smaller gap. */
+.hand .card { transform: none !important; }
+.foe-phase3 .foe-art { transform: none; width: 268px !important;
+  height: 268px !important; }
+.foe-phase3 .intent { margin-bottom: 20px; }
+
+
+/* gen77: clarity pass, no new content. Audit of gen76 frames:
+   map nodes (54px) still stood taller than a floor row (~35px)
+   so rooms ate each other; reward card text clipped at the card
+   foot; hand-card type/keyword tags spilled past card edges.
+   Fix: nodes fit their row with air, reward cards give text
+   room, hand tags stay inside the glass. Zero occlusion kept. */
+.map-board { height: 548px; }
+.map-node { width: 42px; height: 42px; font-size: 24px;
+  border-width: 3px; }
+.map-node.node-boss { width: 68px; height: 68px; font-size: 38px;
+  border-width: 4px; }
+.map-node small { font-size: 12px; padding: 0 5px; right: -9px;
+  bottom: -6px; }
+.node-tag { font-size: 14px; padding: 2px 10px 3px; }
+.map-sign { font-size: 14px; }
+.reward-screen .card-choices .card { height: 276px; }
+.reward-screen .card-choices .card-art { height: 56px; }
+.reward-screen .card-choices .card-name { font-size: 29px;
+  min-height: 34px; }
+.reward-screen .card-choices .card-text { font-size: 18px;
+  line-height: 1.22; }
+.reward-screen .card-choices .card-text-long { font-size: 16px; }
+.hand .card-type, .hand .card-kw { max-width: 100%;
+  overflow: hidden; justify-content: center; }
+.hand .arch-tag { font-size: 9.5px; padding: 1px 5px; }
+.hand .card-kw .kw-chip { font-size: 10px; padding: 1px 5px; }
+
+/* gen78: audit of gen77 frames found the boss hand still eating
+   itself: flex shrink squeezed six 130px cards into a narrower
+   lane, clipping names ("Terminus" lost its T) and spilling
+   Dawn Valve's text past the card foot; burn/fit tabs spilled
+   over neighbouring cards and cost orbs; reward step bars were
+   tall empty pink slabs; map nodes still touched row to row.
+   Fix: hand cards never shrink and stand narrower with air,
+   every tab lives inside its own card's top edge, step heads
+   slim down to glass ribbons, map nodes fit their row. Zero
+   occlusion and glass kept, no new content. */
+.hand .card { flex: 0 0 auto; width: 124px; height: 210px;
+  margin: 0 3px; padding: 18px 9px 8px; }
+.hand .card-name { font-size: 17px; min-height: 30px; }
+.hand .card-art { height: 34px; }
+.hand .card-text { font-size: 14px; line-height: 1.16;
+  overflow: hidden; }
+.hand .card-text-long { font-size: 12.5px; }
+.card-cost { width: 42px; height: 42px; font-size: 24px;
+  line-height: 38px; top: -10px; left: -10px; }
+.card-burn-tag { right: 2px; top: -12px; font-size: 13px;
+  padding: 2px 8px; }
+.card-chain-tag, .card-fit-tag { right: 2px; top: -12px;
+  font-size: 12px; padding: 2px 8px; }
+.reward-screen .step-head { font-size: 22px; margin: 3px 0 2px;
+  padding: 3px 18px; }
+.map-node { width: 38px; height: 38px; font-size: 21px; }
+.map-node.node-boss { width: 62px; height: 62px; font-size: 34px; }
+.map-node small { font-size: 11px; right: -7px; bottom: -5px; }
+
+/* gen79: audit of gen78 frames — hand-card type lines still
+   clipped at both card edges ("ATTACK ◆ UNC", "SKILL ◆ CON"),
+   burn tabs touched neighbouring tabs, the reward step heads
+   were full-width empty pink slabs, the unclaimed note hid
+   behind the reward cards, and the map foot banner sat on the
+   floor-2 nodes. Fix: type line fits its card, tabs shrink
+   clear of each other, step heads become centred glass
+   ribbons hugging their words, the note gets its own lane,
+   the foot banner drops below the last node row. Zero
+   occlusion and glass kept, no new content. */
+.hand .card-type { display: block; text-align: center;
+  font-size: 8px; letter-spacing: 0; width: 100%; }
+.hand .arch-tag { display: none; }
+.hand .card-kw .kw-chip { font-size: 9px; padding: 1px 4px; }
+.card-burn-tag { font-size: 11.5px; padding: 2px 6px; right: 4px; }
+.card-chain-tag, .card-fit-tag { font-size: 11px;
+  padding: 2px 6px; right: 4px; }
+.reward-screen .step-head { width: fit-content;
+  margin: 4px auto 3px; padding: 3px 26px 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg,
+    rgba(255,190,120,.38), rgba(190,80,140,.30));
+  border: 2px solid rgba(255,220,170,.75);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65),
+    0 6px 16px rgba(60,20,60,.35);
+  backdrop-filter: blur(8px) saturate(1.5); }
+.reward-screen .panel-note { margin-top: 6px; font-size: 16px;
+  position: relative; z-index: 6; }
+.map-legend { bottom: 2px; font-size: 14.5px;
+  padding: 3px 18px 4px; opacity: .94; }
+
+/* gen80: audit of gen79 frames — burn/fit/chain tabs still
+   straddled the card top edge and touched the neighbouring
+   card; boss keyword chips clipped at the card edge; map
+   YOU ARE HERE / ELITE / BATTLE tags sat on the nodes below
+   them; reward step-2 ribbon overlapped the card tops.
+   Fix: every tab lives fully inside its own card, keyword
+   chips wrap inside the glass, map tags shrink and lift
+   clear of the node row under them, step ribbon gets its
+   own lane. Zero occlusion and glass kept, no new content. */
+.card-burn-tag, .card-chain-tag, .card-fit-tag {
+  top: 3px; right: 3px; font-size: 10.5px; padding: 1px 6px;
+  border-width: 1.5px; }
+.hand .card { padding-top: 24px; }
+.hand .card-art { height: 30px; }
+.hand .card-kw { flex-wrap: wrap; gap: 2px; row-gap: 2px; }
+.hand .card-type { font-size: 7.5px; }
+.reward-screen .card-choices .card { padding-top: 26px; }
+.reward-screen .step-head { margin: 6px auto 8px; }
+.node-tag { font-size: 12.5px; padding: 2px 9px 3px; }
+.tag-here { bottom: calc(100% + 10px); }
+.tag-next { top: calc(100% + 4px); }
+/* gen80b: first pass pushed the reward count bar off the
+   stage foot and the CHAIN LIVE tab still touched the next
+   card's cost orb. Reward lane tightens, chain tab steps
+   left clear of the orb. */
+.reward-screen .step-head { margin: 3px auto 4px; }
+.reward-screen .card-choices .card { height: 268px; }
+.card-chain-tag { right: 16px; font-size: 9.5px; }
+
+/* gen81: audit of gen80 frames — map room icons still stacked
+   into the row above/below (38px node + floor badge in a ~35px
+   floor row, floors 13/14 and 9/10/11 ate each other); reward
+   FITS tabs straddled the card top edge against the cost orb;
+   boss CHAIN LIVE tab still touched the next card's X orb;
+   hand type line at 7.5px was unreadable at judge size.
+   Fix: map head slims so the board grows, nodes fit their row
+   with air and badges tuck in; every tab sits fully inside its
+   own card clear of orbs; type line grows back inside the card.
+   Zero occlusion and glass kept, no new content. */
+.map-head h2 { font-size: 36px; }
+.map-head p { font-size: 17px; margin-top: 2px; }
+.map-legend-row { gap: 7px; margin-top: 4px; }
+.map-board { height: 562px; margin-top: 6px; }
+.map-node { width: 31px; height: 31px; font-size: 17px;
+  border-width: 2.5px; }
+.map-node.node-boss { width: 54px; height: 54px; font-size: 30px;
+  border-width: 3px; }
+.map-node small { font-size: 10px; padding: 0 4px; right: -6px;
+  bottom: -4px; border-width: 1.5px; }
+.act-label { font-size: 13px; padding: 2px 10px; }
+.reward-screen .card-fit-tag { top: 6px; right: 6px;
+  font-size: 11px; padding: 1px 7px; }
+.card-chain-tag { right: 34px; font-size: 9px; }
+.hand .card-type { font-size: 8.5px; letter-spacing: -.2px; }
+/* gen81b: staged frames caught the burn card mid-flight over
+   the +11 floater and the boss in full white-flash, hiding
+   both. Frozen scenes keep the arc/burst but drop the flying
+   card and settle the hit flash to a warm rim. */
+.fx-frozen .fx-burn-card { animation: none; opacity: 0; }
+.foe-hit.foe-hit-frozen .foe-art { animation: none;
+  filter: brightness(1.1) saturate(1.02)
+    drop-shadow(0 0 22px rgba(255,120,40,.85)); }

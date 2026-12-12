@@ -155,13 +155,14 @@ function shotCover() {
   // BURN ×3 hot, EMBER ×3 live, DRAW ×2 combo armed, ASH OATH fed.
   c.cardsPlayed = 2;
   c.foes[0].flash = Date.now();
-  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 62, y: 44, big: true },
+  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 53, y: 30, big: true },
     { id: 'shot-burn', kind: 'burn', fromX: 58, fromY: 104, x: FURNACE_X, y: FURNACE_Y, label: 'Coal Toss', chain: 3 }];
+  // gen75: zero occlusion — banner in the sky lane, crit and block
+  // in the empty ground between hero and knight, nothing on a body.
   G.floaters = [
-    { id: 's0', x: 23, y: 34, text: '🔥 BURN CHAIN ×3!', cls: 'floater-moment floater-moment-2' },
-    { id: 's1', x: 66, y: 54, text: '-34 CRIT!', cls: 'floater-crit' },
-    // gen23: banner and crit clear the intent pills and the knight
-    { id: 's2', x: 29, y: 55, text: '+11 BLOCK', cls: 'floater-block' },
+    { id: 's0', x: 41, y: 10, text: '🔥 ×3!', cls: 'floater-moment floater-moment-2' },
+    { id: 's1', x: 46, y: 24, text: '-34!', cls: 'floater-crit' },
+    { id: 's2', x: 43, y: 62, text: '+11 🛡', cls: 'floater-block' },
   ];
   render();
 }
@@ -227,10 +228,12 @@ function shotBoss() {
   // = 60, an XL crit under the ×5 sunburst banner, the whole scene
   // glowing, the phase-two boss rimmed in fire.
   c.foes[0].flash = Date.now(); c.foes[0].hitHuge = true;
-  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 86, y: 44, big: true, huge: true }];
+  G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 63, y: 26, big: true, huge: true }];
+  // gen75: banner in the sky lane, crit in the gap left of the boss,
+  // impact spark at the boss's near edge — the body stays whole.
   G.floaters = [
-    { id: 's4', x: 34, y: 31, text: '🚂 DEPARTURE ×5!', cls: 'floater-moment floater-moment-3' },
-    { id: 's3', x: 75, y: 57, text: '-60 CRIT!', cls: 'floater-crit floater-crit-xl' },
+    { id: 's4', x: 41, y: 10, text: '🚂 ×5!', cls: 'floater-moment floater-moment-3' },
+    { id: 's3', x: 55, y: 30, text: '-60!', cls: 'floater-crit floater-crit-xl' },
   ];
   render();
 }
