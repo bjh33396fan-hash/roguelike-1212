@@ -158,8 +158,8 @@ function shotCover() {
   G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 62, y: 44, big: true },
     { id: 'shot-burn', kind: 'burn', fromX: 58, fromY: 104, x: FURNACE_X, y: FURNACE_Y, label: 'Coal Toss', chain: 3 }];
   G.floaters = [
-    { id: 's0', x: 24, y: 30, text: '🔥 BURN CHAIN ×3!', cls: 'floater-moment floater-moment-2' },
-    { id: 's1', x: 68, y: 52, text: '-34 CRIT!', cls: 'floater-crit' },
+    { id: 's0', x: 23, y: 34, text: '🔥 BURN CHAIN ×3!', cls: 'floater-moment floater-moment-2' },
+    { id: 's1', x: 66, y: 54, text: '-34 CRIT!', cls: 'floater-crit' },
     // gen23: banner and crit clear the intent pills and the knight
     { id: 's2', x: 29, y: 55, text: '+11 BLOCK', cls: 'floater-block' },
   ];
@@ -229,8 +229,8 @@ function shotBoss() {
   c.foes[0].flash = Date.now(); c.foes[0].hitHuge = true;
   G.fx = [{ id: 'shot-hit', kind: 'hit', fromX: SHOVEL_X, fromY: SHOVEL_Y, x: 86, y: 44, big: true, huge: true }];
   G.floaters = [
-    { id: 's4', x: 35, y: 32, text: '🚂 DEPARTURE ×5!', cls: 'floater-moment floater-moment-3' },
-    { id: 's3', x: 80, y: 57, text: '-60 CRIT!', cls: 'floater-crit floater-crit-xl' },
+    { id: 's4', x: 34, y: 31, text: '🚂 DEPARTURE ×5!', cls: 'floater-moment floater-moment-3' },
+    { id: 's3', x: 75, y: 57, text: '-60 CRIT!', cls: 'floater-crit floater-crit-xl' },
   ];
   render();
 }

@@ -1,12 +1,12 @@
-// ROLE: the 320-card pool of EMBERLINE as one data table — attacks, skills,
+// ROLE: the 332-card pool of EMBERLINE as one data table — attacks, skills,
 // persistent Powers, X-cost finishers, Retain, Combo, Echo, Departure
 // (scales with how long the battle has lasted), spend-the-fire and
-// block-strike cards, twenty-four conductor-only cards (twelve for Ash,
-// twelve for Mara, offered only to their conductor), and 6 curses the
+// block-strike cards, thirty-six conductor-only cards (twelve each for
+// Ash, Mara and Wren, offered only to their conductor), and 6 curses the
 // line can force into your deck. Every
 // card can be played for its cost, or burned in the furnace for +1 energy
 // and +1 Ember. Four archetypes run through the pool: burn, Ember, Thorns
-// and draw, and two conductors start from different decks and relics over
+// and draw, and three conductors start from different decks and relics over
 // the same pool. Effects are data rows the combat engine interprets, so a
 // new card is a row.
 'use strict';
@@ -360,6 +360,21 @@ const CARD_POOL = [
   cardRow('mail_wall','Mail Wall',1,'skill','uncommon','sack','Gain 10 Block. Echo: draw 1 card.',[['block',10],['echoDraw',1]],'Gain 13 Block. Echo: draw 1 card.',[['block',13],['echoDraw',1]]),
   cardRow('dawn_strike','Dawn Strike',2,'attack','uncommon','sun','Deal 15 damage. Gain 1 Ember.',[['dmg',15],['ember',1]],'Deal 20 damage. Gain 1 Ember.',[['dmg',20],['ember',1]]),
   cardRow('ashen_cathedral_jab','Ashen Cathedral Jab',1,'attack','uncommon','saint','Deal 8 damage. Heal 3 HP.',[['dmg',8],['heal',3]],'Deal 11 damage. Heal 4 HP.',[['dmg',11],['heal',4]]),
+  // --- gen59: Wren of the Signal Tower, twelve cards of her own ---
+  // The third conductor holds the road: Block that carries between
+  // turns, Retain, Dexterity and strikes swung off the wall itself.
+  cardRow('lantern_jab','Lantern Jab',0,'attack','common','lantern','Wren only. Deal 4 damage. Gain 4 Block.',[['dmg',4],['block',4]],'Wren only. Deal 6 damage. Gain 6 Block.',[['dmg',6],['block',6]],{ only: 'wren' }),
+  cardRow('tower_watch','Tower Watch',1,'skill','common','signal','Wren only. Retain. Gain 9 Block.',[['block',9]],'Wren only. Retain. Gain 13 Block.',[['block',13]],{ only: 'wren', retain: true }),
+  cardRow('green_signal','Green Signal',1,'skill','common','signal','Wren only. Gain 6 Block. Draw 1 card.',[['block',6],['draw',1]],'Wren only. Gain 9 Block. Draw 1 card.',[['block',9],['draw',1]],{ only: 'wren' }),
+  cardRow('red_signal','Red Signal',1,'attack','common','signal','Wren only. Deal 7 damage. Apply 1 Weak to ALL foes.',[['dmg',7],['weakAll',1]],'Wren only. Deal 10 damage. Apply 1 Weak to ALL foes.',[['dmg',10],['weakAll',1]],{ only: 'wren' }),
+  cardRow('signal_tower_rite','Signal Tower Rite',1,'power','uncommon','signal','Wren only. Power: at the start of your turn, gain 4 Block.',[['power','signal_tower_rite',4]],'Wren only. Power: at the start of your turn, gain 6 Block.',[['power','signal_tower_rite',6]],{ only: 'wren' }),
+  cardRow('points_and_crossings','Points & Crossings',1,'skill','uncommon','signal','Wren only. Gain 1 Dexterity. Gain 6 Block.',[['dex',1],['block',6]],'Wren only. Gain 2 Dexterity. Gain 6 Block.',[['dex',2],['block',6]],{ only: 'wren' }),
+  cardRow('lever_frame','Lever Frame',2,'attack','uncommon','chain','Wren only. Gain 6 Block. Deal damage equal to your Block.',[['block',6],['blockStrike',1]],'Wren only. Gain 9 Block. Deal damage equal to your Block.',[['block',9],['blockStrike',1]],{ only: 'wren' }),
+  cardRow('semaphore_swing','Semaphore Swing',1,'attack','uncommon','signal','Wren only. Deal 8 damage. Apply 1 Vulnerable.',[['dmg',8],['vuln',1]],'Wren only. Deal 11 damage. Apply 2 Vulnerable.',[['dmg',11],['vuln',2]],{ only: 'wren' }),
+  cardRow('fog_signal','Fog Signal',1,'skill','uncommon','smoke','Wren only. Apply 2 Weak to ALL foes. Gain 5 Block.',[['weakAll',2],['block',5]],'Wren only. Apply 2 Weak to ALL foes. Gain 9 Block.',[['weakAll',2],['block',9]],{ only: 'wren' }),
+  cardRow('set_the_road','Set the Road',1,'skill','uncommon','signal','Wren only. Retain. Gain 8 Block next turn.',[['nextBlock',8]],'Wren only. Retain. Gain 12 Block next turn.',[['nextBlock',12]],{ only: 'wren', retain: true }),
+  cardRow('all_clear','All Clear',2,'skill','rare','signal','Wren only. Gain 18 Block. Draw 2 cards.',[['block',18],['draw',2]],'Wren only. Gain 24 Block. Draw 2 cards.',[['block',24],['draw',2]],{ only: 'wren' }),
+  cardRow('the_last_signal','The Last Signal',3,'attack','rare','signal','Wren only. Departure: deal 7 damage for each turn this battle has lasted (max 5). Gain 10 Block.',[['turnStrike',7],['block',10]],'Wren only. Departure: deal 9 damage for each turn this battle has lasted (max 5). Gain 14 Block.',[['turnStrike',9],['block',14]],{ only: 'wren' }),
   cardRow('ash_curse','Ash Curse','✕','curse','curse','smoke','Unplayable. At end of turn, gain 1 Vulnerable. Burn it or suffer it.',[],'Unplayable. At end of turn, gain 1 Vulnerable. Burn it or suffer it.',[]),
   cardRow('debt_curse','Debt Curse','✕','curse','curse','coin','Unplayable. At end of turn, lose 10 gold. Burn it or suffer it.',[],'Unplayable. At end of turn, lose 10 gold. Burn it or suffer it.',[]),
   cardRow('ember_curse','Ember Curse','✕','curse','curse','flame','Unplayable. At end of turn, lose 2 Ember. Burn it or suffer it.',[],'Unplayable. At end of turn, lose 2 Ember. Burn it or suffer it.',[]),
@@ -370,9 +385,11 @@ const CARD_POOL = [
 const CARD_BY_ID = Object.fromEntries(CARD_POOL.map(c => [c.id, c]));
 const STARTER_DECK = ['coal_shovel','coal_shovel','coal_shovel','coal_shovel','cinder_cut',
   'iron_plate','iron_plate','cinder_cut','iron_plate','quick_shovel','coal_toss','ash_veil'];
-// Two conductors, one shared 320-card pool. Ash starts hot and direct;
+// Three conductors, one shared 332-card pool. Ash starts hot and direct;
 // Mara of the Night Mail starts leaner, thorned and card-hungry, and her
 // first burn each turn also raises 3 Block — the mail must get through.
+// Wren of the Signal Tower holds the road: up to 6 Block carries over
+// between her turns, so the wall she builds is never quite wasted.
 const CONDUCTORS = [
   { id: 'ash', name: 'Conductor Ash', short: 'ASH', hp: 82,
     title: 'the last driver of the ember line',
@@ -389,6 +406,15 @@ const CONDUCTORS = [
     relic: 'thorn_ticket', potion: 'draw_potion',
     look: { coat: '#14665e', coatDark: '#0d4741', scarf: '#e84f8a', cap: '#0f524b',
       skin: '#c98a5e', hair: '#2a1a12', bun: true } },
+  { id: 'wren', name: 'Wren of the Signal Tower', short: 'WREN', hp: 68,
+    title: 'she kept every signal green for a train that never came',
+    passive: 'Signal Tower: keep up to 6 Block between turns.',
+    deck: ['lantern_jab', 'lantern_jab', 'coal_shovel', 'coal_shovel',
+      'tower_watch', 'iron_plate', 'iron_plate', 'iron_plate',
+      'green_signal', 'quick_shovel', 'coal_toss', 'ash_veil'],
+    relic: 'signal_bell', potion: 'block_potion',
+    look: { coat: '#5b2a86', coatDark: '#3d1c5c', scarf: '#ffd76a', cap: '#45206b',
+      skin: '#e8b48c', hair: '#14100e', bun: true } },
 ];
 function conductorById(id) {
   return CONDUCTORS.find(c => c.id === id) || CONDUCTORS[0];

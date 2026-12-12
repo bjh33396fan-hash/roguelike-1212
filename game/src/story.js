@@ -1,5 +1,5 @@
 // ROLE: the story of EMBERLINE as data — why the last ember train runs,
-// two conductors with arcs of their own, the predecessor still on duty,
+// three conductors with arcs of their own, the predecessor still on duty,
 // three acts that foreshadow whichever boss waits at floor 15, seventeen
 // chained station events whose choices echo in the ending ledger, boss
 // confrontations, victory and defeat codas, and the tutorial. Engines
@@ -19,9 +19,11 @@ const STORY = {
       + 'At the end of the line waits the Ashen Terminus, the station '
       + 'that eats trains. Reach it, break it, and dawn can come back. '
       + 'Fail, and somewhere a conductor who looks like you lights a match.\n\n'
-      + 'Two conductors still answer the bell: Ash, who drives hot and '
-      + 'direct, and Mara of the Night Mail, carrying letters the ash '
-      + 'could not burn. Whoever takes the throttle, the stations will '
+      + 'Three conductors still answer the bell: Ash, who drives hot and '
+      + 'direct, Mara of the Night Mail, carrying letters the ash '
+      + 'could not burn, and Wren of the Signal Tower, who kept every '
+      + 'signal green for a train that never came. Whoever takes the '
+      + 'throttle, the stations will '
       + 'remember what you did at the last one — a ticket kept, a signal '
       + 'mended, an ember planted — and answer for it down the line.',
     button: 'Stoke the furnace ▶',
@@ -226,8 +228,8 @@ const STORY = {
       + 'train, still burning, rolls into the morning.',
   },
   // Each conductor carries a private reason down the line; the opening,
-  // both act interludes and the ending speak to it, so Ash and Mara are
-  // two tellings of the same last run, not two stat blocks.
+  // both act interludes and the ending speak to it, so Ash, Mara and Wren
+  // are three tellings of the same last run, not three stat blocks.
   conductors: {
     ash: {
       epithet: 'the stoker who would not bank the fire',
@@ -280,6 +282,34 @@ const STORY = {
         + 'letter intact — all but one, which the ash keeps. '
         + 'Somewhere a girl with a satchel starts walking the line, '
         + 'and the stations begin, again, to expect her.',
+    },
+    wren: {
+      epithet: 'the signal keeper who held the road',
+      opening: 'You are Wren of the Signal Tower. For forty years you '
+        + 'have pulled the levers, trimmed the lamps and set every '
+        + 'signal green for a train that never came — because the one '
+        + 'night you set them red, a century ago, is the night the ash '
+        + 'took the sun. Tonight you leave the tower, climb into the '
+        + 'cab yourself, and drive the road you have been holding open.',
+      act2: 'The rust yards run on your signals still: dead engines '
+        + 'wait at your reds, patient as cattle. Your predecessor '
+        + 'taught you the lever frame here, and the rule under all the '
+        + 'rules — a signal is a promise. Somewhere ahead he is '
+        + 'breaking his, punching tickets for the station that eats '
+        + 'trains. You mean to set him green one last time.',
+      act3: 'Every lamp on the line behind you burns green, a road '
+        + 'held open all the way home. The Terminus wants the last '
+        + 'signal set red forever, the road closed, the promise '
+        + 'broken. You have a wall of Block, a deck like a lever '
+        + 'frame, and forty years of practice at holding. Hold.',
+      victory: 'Wren sets the last signal green, watches the dawn '
+        + 'come down the line she held open, and finally — finally — '
+        + 'lets the levers rest. The tower lamp stays lit. Some roads '
+        + 'you keep green out of love, not fear.',
+      defeat: 'The tower stands dark for the first time in a '
+        + 'century, levers mid-pull, one lamp still green. Somewhere '
+        + 'a child climbs the stairs, reads the logbook, and starts '
+        + 'trimming lamps — because a signal is a promise.',
     },
   },
   // The boss is chosen at departure and foreshadowed all run: each act
@@ -550,7 +580,7 @@ const TUTORIAL_STEPS = [
     + 'rails: battles for cards, elites for relics, rests to heal or '
     + 'upgrade, shops, events with long memories, treasure. The name '
     + 'plates say where each line goes — pick your risk.'],
-  ['TAKE THE CARD THAT FITS', 'Rewards offer cards from a 320-card '
+  ['TAKE THE CARD THAT FITS', 'Rewards offer cards from a 332-card '
     + 'pool. A FITS tag marks cards that feed a chain you already run; '
     + 'skipping is allowed and often right. A lean deck burns hotter.'],
   ['END THE TURN', 'When your energy is spent, press END TURN (key E). '

@@ -1,6 +1,6 @@
 // ROLE: card faces and shared chrome for EMBERLINE — paper cards with a cost
 // gem, rarity frame, a parametric SVG art medallion (one shared skeleton,
-// a data row per motif, a per-card accent so no two of the 320 cards look
+// a data row per motif, a per-card accent so no two of the 332 cards look
 // alike) and rules text readable at a glance, drawn SVG icons for all
 // 132 relics and 60 potions from the same skeleton, the archetype chain
 // system (four suits plus each conductor's own chain, read live off the
@@ -376,6 +376,9 @@ const CHAINS = {
   mara: { icon: '✉', label: 'NIGHT MAIL', arch: 'thorns',
     feed: 'Echo after any card', power: 'Magenta Scarf · Postmistress',
     gear: 'Mail Sack · Thorn Ticket · Letter Potion' },
+  wren: { icon: '🚦', label: 'SIGNAL TOWER', arch: 'block',
+    feed: 'hold 8+ Block', power: 'Signal Tower Rite · Iron Lungs',
+    gear: 'Signal Bell · Iron Potion' },
 };
 const CHAIN_FX = {
   burn: ['burnScale', 'burnRandom', 'emberPerBurn', 'burnGateBlock',
@@ -401,6 +404,7 @@ const POWER_CHAIN = {
   platform_lamp: 'draw', signal_choir: 'draw', night_sorting: 'draw',
   furnace_oath: 'ash', evercoal: 'ash',
   magenta_scarf: 'mara', postmistress: 'mara',
+  signal_tower_rite: 'wren',
 };
 function cardChainIds(def) {
   const kinds = new Set();
@@ -410,7 +414,7 @@ function cardChainIds(def) {
   }
   const ids = Object.keys(CHAIN_FX).filter(id =>
     CHAIN_FX[id].some(k => kinds.has(k)) || kinds.has('chain:' + id));
-  for (const own of ['ash', 'mara']) {
+  for (const own of ['ash', 'mara', 'wren']) {
     if (kinds.has('chain:' + own) && !ids.includes(own)) ids.push(own);
   }
   if (def.only && !ids.includes(def.only)) ids.push(def.only);
@@ -422,7 +426,7 @@ function cardChainIds(def) {
 function chainState() {
   const c = G.combat;
   if (!c) return {};
-  const own = G.run && G.run.conductor === 'mara' ? 'mara' : 'ash';
+  const own = G.run && CHAINS[G.run.conductor] ? G.run.conductor : 'ash';
   return {
     burn: { count: c.burnsThisTurn, live: c.burnsThisTurn >= 1,
       hot: c.burnsThisTurn >= 2, note: 'burns this turn' },
@@ -437,15 +441,19 @@ function chainState() {
       ? { count: c.burnsThisTurn, live: c.burnsThisTurn >= 1,
           hot: !!(c.powers.furnace_oath || c.powers.evercoal),
           note: 'oath fed' }
-      : { count: c.cardsPlayed, live: c.cardsPlayed >= 1,
-          hot: !!(c.powers.magenta_scarf || c.powers.postmistress),
-          note: 'mail answered' },
+      : own === 'wren'
+        ? { count: c.block, live: c.block >= 8,
+            hot: c.block >= 16 || !!c.powers.signal_tower_rite,
+            note: 'road held' }
+        : { count: c.cardsPlayed, live: c.cardsPlayed >= 1,
+            hot: !!(c.powers.magenta_scarf || c.powers.postmistress),
+            note: 'mail answered' },
   };
 }
 function chainBarHtml() {
   if (!G.combat) return '';
   const state = chainState();
-  const own = G.run.conductor === 'mara' ? 'mara' : 'ash';
+  const own = CHAINS[G.run.conductor] ? G.run.conductor : 'ash';
   const chips = ['burn', 'ember', 'thorns', 'draw', own].map(id => {
     const chain = CHAINS[id];
     const s = state[id];
@@ -530,7 +538,7 @@ function deckChainCounts() {
 function deckChartHtml() {
   const { counts, powers, gear } = deckChainCounts();
   const total = Math.max(1, G.run.deck.length);
-  const own = G.run.conductor === 'mara' ? 'mara' : 'ash';
+  const own = CHAINS[G.run.conductor] ? G.run.conductor : 'ash';
   const rows = ['burn', 'ember', 'thorns', 'draw', 'block', 'strike']
     .map(id => {
       const arch = ARCHETYPES[id];
@@ -562,7 +570,7 @@ function deckFitTag(inst) {
     (b === G.run.conductor) - (a === G.run.conductor));
   for (const id of ids) {
     if (!CHAINS[id]) continue;
-    if (id === 'ash' || id === 'mara') {
+    if (id === 'ash' || id === 'mara' || id === 'wren') {
       if (G.run.conductor === id) return CHAINS[id].icon + ' FITS '
         + CHAINS[id].label;
       continue;
@@ -833,7 +841,7 @@ function cardHtml(inst, opts) {
     + ' title="' + esc(cardTitle(inst)) + '" aria-label="' + esc(cardTitle(inst)) + '">'
     + '<span class="card-cost">' + def.cost + '</span>'
     + (def.only ? '<span class="card-only-tag">'
-      + (def.only === 'ash' ? 'ASH' : 'MARA') + '</span>' : '')
+      + conductorById(def.only).short + '</span>' : '')
     + (G.combat && G.combat.burnMode && o.inHand ? '<span class="card-burn-tag">🔥 BURN +1⚡</span>' : '')
     + (payoff ? '<span class="card-chain-tag chain-tag-' + payoff + '">'
       + CHAINS[payoff].icon + ' CHAIN LIVE</span>' : '')

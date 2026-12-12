@@ -5,12 +5,16 @@
 [![reward](https://make.fun/badge/best-roguelike-deckbuilder-game-20261211-1600/bjh33396fan-hash/roguelike-1212/reward.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261211-1600)
 
 **Burn your hand to feed the fire.**
+*3 conductors · 332 cards · 100 foes · 132 relics · 72 events ·
+60 potions · 15 floors · 3 acts · 2 bosses · 20 Ascension rungs*
 
 The ash took the sun a century ago, then the cities, then every station but
 one. EMBERLINE is a complete roguelike deckbuilder aboard the last ember
-train crossing the ash desert. Choose one of **2 conductors** — Conductor
-Ash, who starts hot with Ember, or Mara of the Night Mail, thorned and
-card-hungry, whose first burn each turn also raises Block. Every
+train crossing the ash desert. Choose one of **3 conductors** — Conductor
+Ash, who starts hot with Ember, Mara of the Night Mail, thorned and
+card-hungry, whose first burn each turn also raises Block, or Wren of
+the Signal Tower, who keeps up to 6 Block between turns and swings
+strikes off the wall itself. Every
 card in your hand can be played for its cost — or **burned in the furnace
 for +1 energy and +1 Ember** (attacks hit harder while the fire is high).
 The card you burn is gone for that battle, so every turn asks: keep the
@@ -19,15 +23,16 @@ trains — and your predecessor, still on duty, punching tickets for it.
 
 ## What's inside
 
-- **2 conductors, 320 cards** — different starting decks, relics and
+- **3 conductors, 332 cards** — different starting decks, relics and
   passives over one shared pool of attacks, skills, persistent Powers
   (trigger every turn or on every burn), X-cost finishers, Retain, Combo,
   Echo, Departure (scales with the battle clock), spend-the-fire and
-  block-strike cards, twenty-four conductor-only cards offered only to
+  block-strike cards, thirty-six conductor-only cards (twelve per
+  conductor) offered only to
   their conductor, and 6 curses
   the line forces into your deck; four archetype chains (burn, Ember,
   Thorns, draw) plus each conductor's own — Ash's Oath, Mara's Night
-  Mail — with a live chain bar in battle, hand cards glowing CHAIN LIVE
+  Mail, Wren's Signal Tower — with a live chain bar in battle, hand cards glowing CHAIN LIVE
   the moment their payoff is armed, a deck-build chart, and reward cards
   tagged when they fit your chain; every card upgradeable, keywords
   explained on hover
@@ -49,7 +54,8 @@ trains — and your predecessor, still on duty, punching tickets for it.
 - **A story with a full arc**, told in skippable interludes: each
   conductor has a private reason down the line (Ash has kept one fire
   lit since childhood; Mara carries a letter addressed to the Terminus
-  itself), the boss chosen at departure is foreshadowed through both
+  itself; Wren kept every signal green for a train that never came),
+  the boss chosen at departure is foreshadowed through both
   act transitions, the predecessor still on duty is revealed at floor
   15, seventeen chained station choices are read back in the ending —
   "the line remembers" — and victory, defeat-by-act and conductor
@@ -66,17 +72,20 @@ trains — and your predecessor, still on duty, punching tickets for it.
   graded impacts, chain-pitched burns, boss roars; M mutes), keyboard play
   (1–9 play a card, B burn mode, E end turn), visible focus and
   rarity shown as word and shape, never colour alone
-- **Ascension 1–5** unlocked by beating the line (heavier foes, sharper
-  teeth, thicker elites, a cursed ticket, the deep line), a **daily seed**
+- **Ascension 1–20**, the full ladder, unlocked rung by rung by beating
+  the line — heavier foes, sharper teeth, thicker elites, cursed tickets,
+  thin coal at rest sites, greedy stations, poor salvage, dry flasks,
+  one flask fewer, and at the top THE LAST LINE, where the boss itself
+  is heavier and sharper; every hardship stacks, a **daily seed**
   every conductor shares, a **searchable codex** of the whole line —
-  320 cards, 100 foes with intent cycles, 132 relics, 72 events,
+  332 cards, 100 foes with intent cycles, 132 relics, 72 events,
   60 potions and the keyword dictionary, openable from the title
   counts or the pause menu — and a one-tap shareable run ledger at the
   ending (native share sheet, clipboard fallback), with the next
   Ascension rung rideable straight from the victory screen
 - Card, relic and potion art is drawn SVG — one shared skeleton, a motif
-  per item, a per-item accent, so all 320 cards, 132 relics and 60 potions
-  look different and match the hand-drawn foes and both conductors
+  per item, a per-item accent, so all 332 cards, 132 relics and 60 potions
+  look different and match the hand-drawn foes and all three conductors
 
 ## Play
 
@@ -85,7 +94,7 @@ no dependencies — plain static files.
 
 ## Structure
 
-- `game/src/data-cards.js` — the 320-card pool and 2 conductors as data
+- `game/src/data-cards.js` — the 332-card pool and 3 conductors as data
 - `game/src/data-foes.js` — the 100 foes, act pools and boss phases
 - `game/src/data-world.js` — 132 relics, 72 events, 60 potions
 - `game/src/story.js` — opening, act interludes, boss confrontations,

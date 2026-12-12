@@ -1,6 +1,7 @@
 // ROLE: the combat engine of EMBERLINE — turns, energy, the furnace-burn
 // rule (any hand card burns for +1 energy and +1 Ember; Mara's first burn
-// each turn also raises Block), persistent Powers triggering each turn and
+// each turn also raises Block, and Wren keeps up to 6 Block between
+// turns), persistent Powers triggering each turn and
 // on every burn, X-cost, Combo and Echo cards, Retain,
 // curses that punish an unburned hand, three-phase bosses whose signature
 // intents collect tolls and devour Ember while they talk through the fight,
@@ -116,10 +117,13 @@ function makeFoe(id, floorScale) {
     phase2: false, phase3: false };
 }
 function startBattle(foeIds, kind) {
-  // Ascension rungs 1 and 5 make every haunter heavier; rung 0 is the
-  // balanced base run and is never scaled.
+  // Ascension rungs 1, 5, 9 and 17 make every haunter heavier, and
+  // rung 20 — THE LAST LINE — fattens the boss once more; rung 0 is
+  // the balanced base run and is never scaled.
   const asc = G.run.ascension || 0;
-  const ascHp = (asc >= 1 ? 1.1 : 1) * (asc >= 5 ? 1.1 : 1);
+  const ascHp = (asc >= 1 ? 1.1 : 1) * (asc >= 5 ? 1.1 : 1)
+    * (asc >= 9 ? 1.1 : 1) * (asc >= 17 ? 1.1 : 1)
+    * (asc >= 20 && kind === 'boss' ? 1.1 : 1);
   const scale = (1 + Math.max(0, G.run.floor - 1) * 0.09) * ascHp;
   G.combat = {
     kind, foes: foeIds.map(id => makeFoe(id,
@@ -160,9 +164,13 @@ function startBattle(foeIds, kind) {
   if (kind === 'elite' || kind === 'boss') relicFx('eliteStart');
   // The deep line hits harder, not just longer: +1 Strength per act past I.
   if (kind !== 'boss') c.foes.forEach(f => { f.str += Math.max(0, G.run.act - 1); });
-  // Ascension 2 sharpens every foe; rung 5 sharpens elites once more.
+  // Ascension 2 and 10 sharpen every foe; rungs 5 and 18 sharpen
+  // elites (and at 18 the boss), and rung 20 sharpens the boss again.
   if (asc >= 2) c.foes.forEach(f => { f.str += 1; });
+  if (asc >= 10) c.foes.forEach(f => { f.str += 1; });
   if (asc >= 5 && kind === 'elite') c.foes.forEach(f => { f.str += 1; });
+  if (asc >= 18 && kind !== 'battle') c.foes.forEach(f => { f.str += 1; });
+  if (asc >= 20 && kind === 'boss') c.foes.forEach(f => { f.str += 1; });
   if (hasRelic('saints_scuttle')) G.run.hp = Math.min(G.run.maxHp, G.run.hp + 4);
   drawCards(5 + (hasRelic('signal_bell') ? 1 : 0) + (hasRelic('departure_bell') ? 2 : 0));
   G.fx = [];
@@ -269,6 +277,7 @@ function triggerTurnPowers() {
   if (p.ashen_crown) c.ember += p.ashen_crown;
   if (p.perpetual_stoker) { c.ember += p.perpetual_stoker; drawCards(1); }
   if (p.iron_lungs) c.block += p.iron_lungs;
+  if (p.signal_tower_rite) c.block += p.signal_tower_rite;
   if (p.iron_garden) {
     c.block += c.thorns;
     if (p.iron_garden >= 2) c.thorns += 2;
@@ -819,7 +828,11 @@ function foeTurn() {
   }
   if (!livingFoes().length) { winBattle(); return; }
   c.turn += 1;
-  c.block = 0; c.energy = c.maxEnergy;
+  // Wren's Signal Tower passive: the wall she builds is never quite
+  // wasted — up to 6 Block carries into her next turn.
+  const keptBlock = G.run.conductor === 'wren' ? Math.min(c.block, 6) : 0;
+  c.block = keptBlock; c.energy = c.maxEnergy;
+  if (keptBlock > 0) battleLog('Signal Tower: ' + keptBlock + ' Block held.');
   if (hasRelic('conductors_watch') && c.turn % 3 === 0) c.energy += 1;
   if (hasRelic('ashen_rosary')) healPlayer(2);
   if (hasRelic('coal_rosary')) healPlayer(3);

@@ -1,7 +1,7 @@
 // ROLE: every non-battle screen of EMBERLINE — title over the same big
-// train as the battle screen (2 conductors to choose from, Ascension
+// train as the battle screen (3 conductors to choose from, Ascension
 // ladder, daily seed, and count chips that open the codex), the full
-// searchable codex — 320 cards, 100 foes with intent cycles, 132
+// searchable codex — 332 cards, 100 foes with intent cycles, 132
 // relics, 72 events, 60 potions and the keyword dictionary — story
 // interlude cards,
 // the 15-floor map of rooms on rails ending at the foreshadowed boss,
@@ -22,7 +22,7 @@ function titleHtml() {
     + (i === 0 ? 'Base' : 'Asc ' + i) + (i <= unlocked ? '' : ' 🔒') + '</button>').join('');
   const ascHtml = '<div class="asc-row"><span class="asc-label">ASCENSION</span>' + ascButtons
     + '<span class="asc-note">' + esc(ASCENSION_LADDER[pick].name + ' — ' + ASCENSION_LADDER[pick].text)
-    + (unlocked < 5 ? ' Beat the line to unlock Asc ' + (unlocked + 1) + '.' : ' The whole ladder is yours.')
+    + (unlocked < ASCENSION_MAX ? ' Beat the line to unlock Asc ' + (unlocked + 1) + ' of ' + ASCENSION_MAX + '.' : ' The whole ladder is yours.')
     + '</span></div>';
   const conductorPick = G.conductorPick || 'ash';
   const conductorHtml = '<div class="conductor-row" role="radiogroup" aria-label="Choose your conductor">'
@@ -62,13 +62,14 @@ function titleHtml() {
     + '<div class="title-panel">'
     + '<h1 class="game-title">EMBERLINE</h1>'
     + '<p class="title-hook">BURN YOUR HAND TO FEED THE FIRE</p>'
-    + '<p class="title-sub">The ash took the sun a century ago. Two conductors still drive '
+    + '<p class="title-sub">The ash took the sun a century ago. Three conductors still drive '
     + 'the last ember train across the ash desert — every card in your hand can be played, '
     + 'or burned in the furnace for energy and Ember. Climb 15 floors of rooms and break '
     + 'the station that eats trains, or become the next name on its boards.</p>'
     + '<div class="title-counts">' + CONDUCTORS.length + ' CONDUCTORS · '
     + MAP_FLOORS + ' FLOORS · '
-    + FOE_POOL.filter(f => f.tier === 'boss').length + ' BOSSES</div>'
+    + FOE_POOL.filter(f => f.tier === 'boss').length + ' BOSSES · '
+    + ASCENSION_MAX + ' ASCENSION RUNGS</div>'
     // Gen31 title architecture: the counts ARE the codex doors — every
     // number on the title screen opens its own searchable shelf.
     + '<div class="title-codex-row" role="navigation" aria-label="Codex">'
@@ -128,7 +129,8 @@ const CODEX_TABS = [
 ];
 const CODEX_FILTERS = {
   cards: [['all', 'All'], ['attack', 'Attacks'], ['skill', 'Skills'],
-    ['power', 'Powers'], ['curse', 'Curses'], ['ash', 'Ash only'], ['mara', 'Mara only']],
+    ['power', 'Powers'], ['curse', 'Curses'], ['ash', 'Ash only'], ['mara', 'Mara only'],
+    ['wren', 'Wren only']],
   foes: [['all', 'All'], ['normal', 'Line-haunters'], ['elite', 'Elites'], ['boss', 'Bosses']],
   relics: [['all', 'All'], ['any', 'Anywhere'], ['elite', 'Elites'],
     ['shop', 'Shops'], ['treasure', 'Treasure'], ['event', 'Events']],
@@ -626,7 +628,7 @@ function endHtml(won) {
         + r.careerAfter.bestFloor + '/15</p>' : '')
     + '<div class="title-actions">'
     + '<button class="big-button start-button" onclick="startNewRun()">▶ Ride again — a new run, a new deck</button>'
-    + (won && r.ascensionUnlockedNow && r.ascensionUnlockedNow <= 5
+    + (won && r.ascensionUnlockedNow && r.ascensionUnlockedNow <= ASCENSION_MAX
       ? '<button class="big-button start-button" onclick="rideAscension('
         + r.ascensionUnlockedNow + ')">🔓 Ride Ascension '
         + r.ascensionUnlockedNow + ' now</button>' : '')

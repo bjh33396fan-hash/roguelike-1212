@@ -1,15 +1,17 @@
-// ROLE: one run of EMBERLINE for either of the 2 conductors — the 15-floor
+// ROLE: one run of EMBERLINE for any of the 3 conductors — the 15-floor
 // branching map of rooms that ends at the boss (chosen at departure, so
 // the story can foreshadow it),
 // act-pooled encounters and elites, rewards, shops, rest sites, chained
 // events whose choices change later stations, treasure, run statistics
-// for the ending screen, Ascension 1-5 unlocked by victory, a daily
+// for the ending screen, Ascension 1-20 unlocked by victory, a daily
 // seed, and saving between rooms so a refresh resumes.
 'use strict';
 const MAP_FLOORS = 15;
 const MIN_DECK = 5;
-// Ascension: beating the line unlocks the next rung, five in all. Each
-// rung adds one honest hardship; the base run (Ascension 0) is untouched.
+// Ascension: beating the line unlocks the next rung, twenty in all —
+// the full ladder a roguelike deckbuilder is judged by. Each rung adds
+// one honest hardship and every hardship stacks; the base run
+// (Ascension 0) is untouched.
 const ASCENSION_LADDER = [
   { name: 'The line as it is', text: 'No extra hardship.' },
   { name: 'Heavier haunters', text: 'Foes have +10% HP.' },
@@ -17,10 +19,26 @@ const ASCENSION_LADDER = [
   { name: 'Elites thicken', text: 'Elite rooms are twice as common.' },
   { name: 'A cursed ticket', text: 'Start with a Cinder Curse in your deck.' },
   { name: 'The deep line', text: 'Foes +10% HP again, elites hit harder, start with 40 gold.' },
+  { name: 'Thin coal', text: 'Rest sites heal 25% less.' },
+  { name: 'Greedy stations', text: 'Shop prices rise 15%.' },
+  { name: 'Poor salvage', text: 'Battles pay 25% less gold.' },
+  { name: 'Heavier still', text: 'Foes have +10% HP again.' },
+  { name: 'Sharper teeth II', text: 'Foes start battles with +1 Strength again.' },
+  { name: 'A second cursed ticket', text: 'Start with an Ash Curse too.' },
+  { name: 'Dry flasks', text: 'Potions drop far less often.' },
+  { name: 'Elites thicken II', text: 'Elite rooms crowd the map further.' },
+  { name: 'Thin coal II', text: 'Rest sites heal 25% less again.' },
+  { name: 'Greedy stations II', text: 'Shop prices rise 15% again.' },
+  { name: 'Poor salvage II', text: 'Battles pay 25% less gold again.' },
+  { name: 'Heaviest haunters', text: 'Foes have +10% HP a third time.' },
+  { name: 'Sharper teeth III', text: 'Elites and the boss start with +1 Strength.' },
+  { name: 'One flask fewer', text: 'Potion drops dry up; carry one potion less.' },
+  { name: 'THE LAST LINE', text: 'The boss is heavier and sharper; start with 20 gold.' },
 ];
+const ASCENSION_MAX = ASCENSION_LADDER.length - 1;
 const ASCENSION_KEY = 'emberline-ascension-unlocked';
 function ascensionUnlocked() {
-  try { return Math.min(5, Math.max(0, Number(localStorage.getItem(ASCENSION_KEY)) || 0)); }
+  try { return Math.min(ASCENSION_MAX, Math.max(0, Number(localStorage.getItem(ASCENSION_KEY)) || 0)); }
   catch (e) { return 0; }
 }
 // One seed a day for every conductor: same map, same boss, same luck.
@@ -29,22 +47,23 @@ function dailySeed() {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 function unlockAscension(level) {
-  const next = Math.min(5, Math.max(ascensionUnlocked(), level));
+  const next = Math.min(ASCENSION_MAX, Math.max(ascensionUnlocked(), level));
   try { localStorage.setItem(ASCENSION_KEY, String(next)); } catch (e) { /* no storage */ }
   return next;
 }
 function newRun(seed, ascension, conductorId) {
   const runSeed = seed || (Date.now() % 2147483647);
   seedRng(runSeed);
-  const asc = Math.min(5, Math.max(0, ascension || 0));
+  const asc = Math.min(ASCENSION_MAX, Math.max(0, ascension || 0));
   const conductor = conductorById(conductorId);
   G.run = {
     conductor: conductor.id,
     hp: conductor.hp, maxHp: conductor.hp,
-    gold: asc >= 5 ? 40 : 60, floor: 0, act: 1, seed: runSeed,
+    gold: asc >= 20 ? 20 : asc >= 5 ? 40 : 60, floor: 0, act: 1, seed: runSeed,
     ascension: asc,
     deck: conductor.deck.map(id => makeCardInstance(id)),
-    relics: [conductor.relic], potions: [conductor.potion], potionSlots: 3,
+    relics: [conductor.relic], potions: [conductor.potion],
+    potionSlots: asc >= 19 ? 2 : 3,
     map: generateMap(asc), pos: null, visited: [], phoenixUsed: false, kills: 0,
     // The boss is decided at departure: the map, the act interludes and
     // the ending all foreshadow the same ending.
@@ -61,6 +80,7 @@ function newRun(seed, ascension, conductorId) {
   G.showDeck = false; G.pileView = null; G.menuOpen = false;
   G.floaters = []; G.fx = []; G.hurtFlash = 0;
   if (asc >= 4) G.run.deck.push(makeCardInstance('cinder_curse'));
+  if (asc >= 11) G.run.deck.push(makeCardInstance('ash_curse'));
   G.screen = 'map';
 }
 function generateMap(ascension) {
@@ -101,8 +121,10 @@ function rollNodeType(floor, ascension) {
     return roll < 0.4 ? 'elite' : roll < 0.8 ? 'rest' : 'shop';
   }
   if (floor === 14) return roll < 0.6 ? 'rest' : roll < 0.8 ? 'shop' : 'elite';
-  // Ascension 3: the elite band doubles, eating into battle rooms.
-  const battleBand = (ascension || 0) >= 3 ? 0.26 : 0.42;
+  // Ascension 3: the elite band doubles, eating into battle rooms;
+  // Ascension 13 crowds the map with elites further still.
+  const asc = ascension || 0;
+  const battleBand = asc >= 13 ? 0.16 : asc >= 3 ? 0.26 : 0.42;
   if (roll < battleBand) return 'battle';
   if (roll < 0.58 && floor >= 3) return 'elite';
   if (roll < 0.72) return 'event';
@@ -169,7 +191,7 @@ function rollEncounter() {
   for (let i = 0; i < count; i++) ids.push(pick(pool));
   return ids;
 }
-// With 320 cards the staples would drown: core archetype cards weigh
+// With 332 cards the staples would drown: core archetype cards weigh
 // quadruple in every reward and shop roll, so builds still find their spine.
 const CORE_CARDS = new Set([
   'furnace_blast', 'kindling', 'feed_the_boiler', 'second_furnace',
@@ -260,11 +282,16 @@ function makeRewards(kind) {
     G.screen = 'victory'; clearSave(); SFX.win(); return;
   }
   let gold = kind === 'elite' ? 45 + rngInt(30) : 18 + rngInt(18);
+  // Ascension 8/16: poor salvage — the line pays less for every win.
+  const asc = G.run.ascension || 0;
+  if (asc >= 8) gold = Math.round(gold * 0.75);
+  if (asc >= 16) gold = Math.round(gold * 0.75);
   if (hasRelic('ticket_punch')) gold = Math.round(gold * 1.3);
   if (hasRelic('timetable_ribbon')) gold += 20;
   if (kind === 'elite' && hasRelic('furnace_ledger')) gold += 25;
   if (kind === 'elite' && hasRelic('soot_ledger')) gold += 40;
-  const potionDropped = rng() < 0.4;
+  // Ascension 12/19: dry flasks — potions stop falling off the train.
+  const potionDropped = rng() < (asc >= 19 ? 0.12 : asc >= 12 ? 0.25 : 0.4);
   const potion = potionDropped && G.run.potions.length < G.run.potionSlots ? weightedPotionPick().id : null;
   if (potion) G.run.potions.push(potion);
   const relicChoices = kind === 'elite' ? rollRelicChoices(hasRelic('boiler_crown') ? 2 : 1, 'elite') : [];
@@ -294,7 +321,10 @@ function takeRewardRelic(relicId) {
   render();
 }
 function rollShop() {
-  const discount = (hasRelic('merchant_seal') ? 0.75 : 1) * (hasRelic('mail_stamp') ? 0.9 : 1);
+  // Ascension 7/15: greedy stations raise every price on the board.
+  const asc = G.run.ascension || 0;
+  const discount = (hasRelic('merchant_seal') ? 0.75 : 1) * (hasRelic('mail_stamp') ? 0.9 : 1)
+    * (asc >= 7 ? 1.15 : 1) * (asc >= 15 ? 1.15 : 1);
   const price = base => Math.round(base * discount);
   return {
     cards: rollCardChoices(5, 0.05).map(id => ({ id, price: price(CARD_BY_ID[id].rarity === 'rare' ? 150 : CARD_BY_ID[id].rarity === 'uncommon' ? 90 : 55), sold: false })),
@@ -372,7 +402,10 @@ function applyEventFx(fx) {
   return notes;
 }
 function restHealAmount() {
-  return Math.round(G.run.maxHp * 0.3 * (hasRelic('velvet_seat') ? 1.5 : 1))
+  // Ascension 6/14: thin coal — the rest fire burns lower each time.
+  const asc = G.run.ascension || 0;
+  return Math.round(G.run.maxHp * 0.3 * (hasRelic('velvet_seat') ? 1.5 : 1)
+    * (asc >= 6 ? 0.75 : 1) * (asc >= 14 ? 0.75 : 1))
     + (hasRelic('sun_compass') ? 10 : 0);
 }
 function restHeal() {
