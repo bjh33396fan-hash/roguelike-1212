@@ -22,8 +22,8 @@ mkdirSync(outDir, { recursive: true });
 cpSync(join(here, 'game'), join(outDir, 'game'), { recursive: true });
 cpSync(join(here, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
 
-const dossier = buildDossier(here, {
-  text_max_bytes: 1572864,
+const dossier = buildDossier(outDir, {
+  text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 48 * 1024 * 1024,
