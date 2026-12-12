@@ -10,7 +10,7 @@
 // white as blows land) and a counts strip along the bottom edge.
 'use strict';
 // One look row per foe art: the skeleton below reads these parameters, so
-// 26 foes get their silhouettes from shared parts, not 26 drawing routines.
+// 50 foes get their silhouettes from shared parts, not 50 drawing routines.
 const FOE_LOOKS = {
   rat:      { body: 'beast', ears: 'round', face: 'snout', tail: 'rat', claws: true },
   imp:      { body: 'round', ears: 'horn', face: 'grin', wings: 'bat', weapon: 'trident' },
@@ -40,6 +40,30 @@ const FOE_LOOKS = {
   // abdomen and a crown of lit antennae of her own.
   sparkmoth:{ body: 'round', gear: 'sparkcrown', face: 'round', wings: 'sparkmoth', fuzz: true, core: true },
   glassmoth:{ body: 'round', gear: 'antenna', face: 'hollow', wings: 'glass', fuzz: true },
+  gnome:    { body: 'round', gear: 'witchhat', face: 'grin', weapon: 'ticket', claws: true },
+  toad:     { body: 'wide', ears: 'round', face: 'grin', core: true, claws: true },
+  heron:    { body: 'tall', gear: 'crest', face: 'beak', wings: 'feather', weapon: 'staff' },
+  mimic:    { body: 'wide', face: 'grin', gear: 'stack', core: true, arms: 'rock', cracks: true },
+  porter:   { body: 'tall', gear: 'cap', face: 'mask', weapon: 'ticket', shield: true },
+  dragon:   { body: 'beast', ears: 'horn', face: 'snout', wings: 'bat', tail: 'rat', core: true, claws: true },
+  master:   { body: 'tall', gear: 'cap', face: 'visor', weapon: 'signal', scarf: true, core: true },
+  miller:   { body: 'wide', gear: 'shell', face: 'grin', arms: 'rock', weapon: 'club', cracks: true },
+  mirrorporter: { body: 'tall', gear: 'cap', face: 'hollow', weapon: 'lantern', shield: true, scarf: true },
+  dawneater:{ body: 'wide', gear: 'sun', face: 'grin', core: true, arms: 'rock', cracks: true },
+  ferret:   { body: 'beast', ears: 'point', face: 'grin', tail: 'rat', claws: true },
+  usher:    { body: 'tall', gear: 'cap', face: 'mask', weapon: 'lantern', scarf: true },
+  archivist:{ body: 'tall', gear: 'antenna', face: 'hollow', weapon: 'staff', core: true, fuzz: true },
+  dispatcher:{ body: 'wide', gear: 'cap', face: 'visor', weapon: 'signal', scarf: true, core: true, shield: true },
+  sprite:   { body: 'round', ears: 'point', face: 'round', wings: 'feather', fuzz: true },
+  badger:   { body: 'beast', ears: 'round', face: 'snout', claws: true, collar: true },
+  crab:     { body: 'wide', face: 'round', gear: 'shell', arms: 'rock', claws: true },
+  switchwitch:{ body: 'tall', gear: 'witchhat', face: 'mask', weapon: 'signal' },
+  harpy:    { body: 'round', gear: 'crest', face: 'beak', wings: 'bat', claws: true },
+  kilnhound:{ body: 'beast', ears: 'horn', face: 'snout', core: true, claws: true },
+  duchess:  { body: 'ghost', face: 'mask', gear: 'crest', weapon: 'ticket', scarf: true },
+  engineghost:{ body: 'ghost', face: 'visor', gear: 'stack', core: true, cracks: true },
+  baron:    { body: 'wide', gear: 'helmet', face: 'grin', weapon: 'club', shield: true, core: true },
+  signalmother:{ body: 'tall', gear: 'antenna', face: 'round', weapon: 'signal', wings: 'moth', fuzz: true },
 };
 function foePalette(h) {
   return {
@@ -330,30 +354,33 @@ function foeArtSvg(def) {
     + foeHeadSvg(look, p, def.tier)
     + '</svg>';
 }
-// The conductor himself, drawn big and not emoji'd: peaked cap with a
-// brass badge, orange scarf flying, navy coat with brass buttons and a
-// furnace-lit rim down one side, a coal shovel raised in one hand and a
-// lit lantern in the other. He stands a third of the stage tall.
-function conductorSvg() {
+// Either conductor, drawn big and not emoji'd: peaked cap with a brass
+// badge, scarf flying, coat with brass buttons and a furnace-lit rim down
+// one side, a coal shovel raised in one hand and a lit lantern in the
+// other. Ash wears navy and orange; Mara teal and magenta, hair in a bun.
+// Whoever drives stands a third of the stage tall.
+function conductorSvg(conductorId) {
+  const look = conductorById(conductorId
+    || (G.run && G.run.conductor)).look;
   const ink = ' stroke="#20102a" stroke-width="5"';
   return '<svg viewBox="0 0 170 196" class="conductor-svg" aria-label="the conductor">'
     + '<ellipse cx="85" cy="188" rx="48" ry="8" fill="#ff8b2a" opacity="0.14"/>'
     + '<ellipse cx="85" cy="188" rx="52" ry="8" fill="#000" opacity="0.4"/>'
-    + '<path d="M64 112 Q20 100 4 126 Q30 130 40 152 Q50 128 68 130Z" fill="#ff8b2a"' + ink + '/>'
+    + '<path d="M64 112 Q20 100 4 126 Q30 130 40 152 Q50 128 68 130Z" fill="' + look.scarf + '"' + ink + '/>'
     + '<path d="M14 124 l16 4 M22 136 l14 2" stroke="#c24e06" stroke-width="5" stroke-linecap="round"/>'
     + '<path d="M66 150 L62 182 L80 182 L84 156 L90 182 L108 182 L104 150Z" fill="#3d4a7a"' + ink + '/>'
     + '<path d="M56 182 h28 v10 h-34Z M88 182 h28 l6 10 h-34Z" fill="#4a2f16"' + ink + '/>'
-    + '<path d="M52 84 Q85 70 118 84 L124 154 Q85 166 46 154Z" fill="#36549e"' + ink + '/>'
+    + '<path d="M52 84 Q85 70 118 84 L124 154 Q85 166 46 154Z" fill="' + look.coat + '"' + ink + '/>'
     + '<path d="M112 88 Q120 118 118 150" fill="none" stroke="#ffb35c" stroke-width="6" stroke-linecap="round" opacity="0.85"/>'
     + '<path d="M58 90 Q52 120 54 148" fill="none" stroke="#7d97d8" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
     + '<path d="M85 80 L85 158" stroke="#141f3d" stroke-width="5"/>'
     + '<circle cx="74" cy="102" r="5" fill="#f0a83e"/><circle cx="74" cy="124" r="5" fill="#f0a83e"/>'
     + '<circle cx="96" cy="102" r="5" fill="#f0a83e"/><circle cx="96" cy="124" r="5" fill="#f0a83e"/>'
     + '<rect x="48" y="140" width="74" height="13" rx="5" fill="#3a2412"/><rect x="76" y="140" width="18" height="13" fill="#f0a83e"/>'
-    + '<path d="M56 92 Q30 104 28 132" fill="none" stroke="#36549e" stroke-width="17" stroke-linecap="round"/>'
-    + '<path d="M114 92 Q140 100 146 124" fill="none" stroke="#36549e" stroke-width="17" stroke-linecap="round"/>'
-    + '<circle cx="28" cy="138" r="10" fill="#f2c184"' + ink + '/>'
-    + '<circle cx="148" cy="130" r="10" fill="#f2c184"' + ink + '/>'
+    + '<path d="M56 92 Q30 104 28 132" fill="none" stroke="' + look.coat + '" stroke-width="17" stroke-linecap="round"/>'
+    + '<path d="M114 92 Q140 100 146 124" fill="none" stroke="' + look.coat + '" stroke-width="17" stroke-linecap="round"/>'
+    + '<circle cx="28" cy="138" r="10" fill="' + look.skin + '"' + ink + '/>'
+    + '<circle cx="148" cy="130" r="10" fill="' + look.skin + '"' + ink + '/>'
     + '<circle cx="24" cy="162" r="34" fill="#ffd76a" opacity="0.38"/>'
     + '<circle cx="24" cy="162" r="20" fill="#ffe9a8" opacity="0.4"/>'
     + '<rect x="8" y="146" width="33" height="34" rx="8" fill="#3a2a14" stroke="#f0a83e" stroke-width="5"/>'
@@ -362,16 +389,20 @@ function conductorSvg() {
     + '<path d="M146 40 L172 46 L168 82 Q156 92 146 80Z" fill="#cdd9f4"' + ink + '/>'
     + '<path d="M154 48 L152 78" stroke="#8a9cc4" stroke-width="5" stroke-linecap="round"/>'
     + '<path d="M149 46 L168 50" stroke="#fff7e8" stroke-width="4" stroke-linecap="round"/>'
-    + '<circle cx="85" cy="54" r="31" fill="#f2c184"' + ink + '/>'
+    + (look.bun ? '<circle cx="124" cy="24" r="14" fill="' + look.hair + '"' + ink + '/>'
+      + '<path d="M56 44 Q50 78 60 92 L72 88 Q64 66 66 46Z" fill="' + look.hair + '"/>'
+      + '<path d="M114 44 Q120 78 110 92 L98 88 Q106 66 104 46Z" fill="' + look.hair + '"/>' : '')
+    + '<circle cx="85" cy="54" r="31" fill="' + look.skin + '"' + ink + '/>'
     + '<circle cx="74" cy="54" r="4.5" fill="#20102a"/><circle cx="96" cy="54" r="4.5" fill="#20102a"/>'
     + '<path d="M66 44 q8 -5 15 -1 M89 43 q8 -4 15 1" stroke="#5a3a1c" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
-    + '<path d="M72 70 Q85 64 98 70 Q92 80 85 78 Q78 80 72 70Z" fill="#5a3a1c"/>'
+    + (look.bun ? '<path d="M76 72 Q85 78 94 72" fill="none" stroke="#a83a5e" stroke-width="4" stroke-linecap="round"/>'
+      : '<path d="M72 70 Q85 64 98 70 Q92 80 85 78 Q78 80 72 70Z" fill="#5a3a1c"/>')
     + '<circle cx="64" cy="64" r="6" fill="#f0a080" opacity="0.7"/><circle cx="106" cy="64" r="6" fill="#f0a080" opacity="0.7"/>'
-    + '<path d="M52 40 Q56 8 85 8 Q114 8 118 40Z" fill="#2c4076"' + ink + '/>'
-    + '<path d="M60 34 Q64 14 84 11" fill="none" stroke="#7d97d8" stroke-width="5" stroke-linecap="round"/>'
-    + '<rect x="48" y="36" width="74" height="11" rx="5" fill="#16224a"/>'
+    + '<path d="M52 40 Q56 8 85 8 Q114 8 118 40Z" fill="' + look.cap + '"' + ink + '/>'
+    + '<path d="M60 34 Q64 14 84 11" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.45"/>'
+    + '<rect x="48" y="36" width="74" height="11" rx="5" fill="' + look.coatDark + '"/>'
     + '<circle cx="85" cy="24" r="9" fill="#f0a83e"/><path d="M85 18 q6 6 0 12 q-6 -6 0 -12" fill="#c24e06"/>'
-    + '<path d="M56 80 Q85 96 114 80 L116 100 Q85 116 54 100Z" fill="#ff8b2a"' + ink + '/>'
+    + '<path d="M56 80 Q85 96 114 80 L116 100 Q85 116 54 100Z" fill="' + look.scarf + '"' + ink + '/>'
     + '<path d="M62 92 h46" stroke="#c24e06" stroke-width="5" stroke-linecap="round"/>'
     + '</svg>';
 }
@@ -388,7 +419,8 @@ function foeHtml(foe, index) {
     foe.weak > 0 ? '▼ ' + foe.weak + ' WEAK' : '',
     foe.poison > 0 ? '♨ ' + foe.poison + ' SMOLDER' : '',
   ].filter(Boolean).join(' · ');
-  const size = Math.round(224 * foe.def.scale / (c.foes.length === 3 ? 1.25 : c.foes.length === 2 ? 1.1 : 1));
+  const size = Math.min(318, Math.round(238 * foe.def.scale
+    / (c.foes.length === 3 ? 1.18 : c.foes.length === 2 ? 1.12 : 1)));
   // Just hit: flash white and recoil. In a staged screenshot the pose is
   // frozen mid-recoil so the blow reads in a still frame.
   const justHit = foe.flash && Date.now() - foe.flash < 520;
@@ -550,7 +582,7 @@ function playerHtml() {
     + '<div class="furnace-note">attacks +' + c.ember + '</div></div>'
     + '<div class="conductor' + (G.hurtFlash && Date.now() - G.hurtFlash < 520 ? ' conductor-hit' : '') + '">' + conductorSvg() + '</div>'
     + '</div>'
-    + '<div class="foe-name">THE CONDUCTOR</div>'
+    + '<div class="foe-name">' + esc(conductorById(r.conductor).name.toUpperCase()) + '</div>'
     + '<div class="hp-bar player-hp"><div class="hp-fill" style="width:' + hpPct + '%"></div><span>' + r.hp + ' / ' + r.maxHp + '</span></div>'
     + '<div class="status-line">' + (statuses || '&nbsp;') + '</div>'
     + '</div>';
@@ -648,7 +680,8 @@ function fxHtml() {
 function countsStripHtml() {
   const bosses = FOE_POOL.filter(f => f.tier === 'boss').length;
   const parts = [
-    [CARD_POOL.length, 'CARDS'], [FOE_POOL.length, 'FOES'], [RELIC_POOL.length, 'RELICS'],
+    [CONDUCTORS.length, 'CONDUCTORS'], [CARD_POOL.length, 'CARDS'],
+    [FOE_POOL.length, 'FOES'], [RELIC_POOL.length, 'RELICS'],
     [EVENT_POOL.length, 'EVENTS'], [POTION_POOL.length, 'POTIONS'],
     [MAP_FLOORS, 'FLOORS'], [bosses, 'BOSSES'],
   ];

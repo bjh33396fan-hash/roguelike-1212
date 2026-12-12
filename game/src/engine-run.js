@@ -1,5 +1,6 @@
-// ROLE: one run of EMBERLINE — the 15-floor branching map of rooms that ends
-// at the boss (chosen at departure, so the story can foreshadow it),
+// ROLE: one run of EMBERLINE for either of the 2 conductors — the 15-floor
+// branching map of rooms that ends at the boss (chosen at departure, so
+// the story can foreshadow it),
 // act-pooled encounters and elites, rewards, shops, rest sites, chained
 // events whose choices change later stations, treasure, run statistics
 // for the ending screen, Ascension 1-5 unlocked by victory, a daily
@@ -32,15 +33,18 @@ function unlockAscension(level) {
   try { localStorage.setItem(ASCENSION_KEY, String(next)); } catch (e) { /* no storage */ }
   return next;
 }
-function newRun(seed, ascension) {
+function newRun(seed, ascension, conductorId) {
   const runSeed = seed || (Date.now() % 2147483647);
   seedRng(runSeed);
   const asc = Math.min(5, Math.max(0, ascension || 0));
+  const conductor = conductorById(conductorId);
   G.run = {
-    hp: 75, maxHp: 75, gold: asc >= 5 ? 40 : 60, floor: 0, act: 1, seed: runSeed,
+    conductor: conductor.id,
+    hp: conductor.hp, maxHp: conductor.hp,
+    gold: asc >= 5 ? 40 : 60, floor: 0, act: 1, seed: runSeed,
     ascension: asc,
-    deck: STARTER_DECK.map(id => makeCardInstance(id)),
-    relics: ['coal_heart'], potions: ['fire_potion'], potionSlots: 3,
+    deck: conductor.deck.map(id => makeCardInstance(id)),
+    relics: [conductor.relic], potions: [conductor.potion], potionSlots: 3,
     map: generateMap(asc), pos: null, visited: [], phoenixUsed: false, kills: 0,
     // The boss is decided at departure: the map, the act interludes and
     // the ending all foreshadow the same ending.
@@ -168,7 +172,9 @@ function rollCardChoices(count, rareBoost) {
   while (out.length < count) {
     const roll = rng();
     const rarity = roll < 0.07 + (rareBoost || 0) ? 'rare' : roll < 0.42 ? 'uncommon' : 'common';
-    const card = pick(CARD_POOL.filter(c => c.rarity === rarity));
+    // Conductor-only cards are offered only to their conductor.
+    const card = pick(CARD_POOL.filter(c => c.rarity === rarity
+      && (!c.only || c.only === G.run.conductor)));
     if (seen.has(card.id)) continue;
     seen.add(card.id); out.push(card.id);
   }
@@ -198,7 +204,9 @@ function makeRewards(kind) {
   }
   let gold = kind === 'elite' ? 45 + rngInt(30) : 18 + rngInt(18);
   if (hasRelic('ticket_punch')) gold = Math.round(gold * 1.3);
+  if (hasRelic('timetable_ribbon')) gold += 20;
   if (kind === 'elite' && hasRelic('furnace_ledger')) gold += 25;
+  if (kind === 'elite' && hasRelic('soot_ledger')) gold += 40;
   const potionDropped = rng() < 0.4;
   const potion = potionDropped && G.run.potions.length < G.run.potionSlots ? pick(POTION_POOL).id : null;
   if (potion) G.run.potions.push(potion);
@@ -209,7 +217,8 @@ function makeRewards(kind) {
   G.run.stats.goldEarned += gold;
   G.reward = {
     kind, gold, potion, potionFull: potionDropped && !potion, relicGold,
-    cards: rollCardChoices(3, kind === 'elite' ? 0.12 : 0),
+    cards: rollCardChoices(hasRelic('coal_tax_stamp') ? 4 : 3,
+      kind === 'elite' ? 0.12 : 0),
     relics: relicChoices,
     pickedCard: false, pickedRelic: false,
   };
@@ -228,13 +237,15 @@ function takeRewardRelic(relicId) {
   render();
 }
 function rollShop() {
-  const discount = hasRelic('merchant_seal') ? 0.75 : 1;
+  const discount = (hasRelic('merchant_seal') ? 0.75 : 1) * (hasRelic('mail_stamp') ? 0.9 : 1);
   const price = base => Math.round(base * discount);
   return {
     cards: rollCardChoices(5, 0.05).map(id => ({ id, price: price(CARD_BY_ID[id].rarity === 'rare' ? 150 : CARD_BY_ID[id].rarity === 'uncommon' ? 90 : 55), sold: false })),
     relics: rollRelicChoices(2, 'shop').map(id => ({ id, price: price(160), sold: false })),
     potions: [pick(POTION_POOL).id, pick(POTION_POOL).id].map(id => ({ id, price: price(50), sold: false })),
-    removePrice: hasRelic('coal_scrip') ? 0 : price(75), removed: false,
+    removePrice: hasRelic('coal_scrip') ? 0
+      : hasRelic('merchants_ledger') ? Math.round(price(75) / 2) : price(75),
+    removed: false,
   };
 }
 function eventGoldCost(fx) {
@@ -251,9 +262,11 @@ function applyEventFx(fx) {
     }
     else if (kind === 'loseHp') { G.run.hp = Math.max(1, G.run.hp - n); notes.push('Lost ' + n + ' HP.'); }
     else if (kind === 'gold') {
-      G.run.gold += n;
-      if (n > 0) G.run.stats.goldEarned += n;
-      notes.push((n >= 0 ? 'Gained ' : 'Paid ') + Math.abs(n) + ' gold.');
+      // The Stamp Album pays a little extra on every station windfall.
+      const gain = n > 0 && hasRelic('stamp_album') ? n + 15 : n;
+      G.run.gold += gain;
+      if (gain > 0) G.run.stats.goldEarned += gain;
+      notes.push((gain >= 0 ? 'Gained ' : 'Paid ') + Math.abs(gain) + ' gold.');
     }
     else if (kind === 'flag') {
       // A story flag: some later station will remember this choice.
@@ -302,7 +315,8 @@ function applyEventFx(fx) {
   return notes;
 }
 function restHealAmount() {
-  return Math.round(G.run.maxHp * 0.3 * (hasRelic('velvet_seat') ? 1.5 : 1));
+  return Math.round(G.run.maxHp * 0.3 * (hasRelic('velvet_seat') ? 1.5 : 1))
+    + (hasRelic('sun_compass') ? 10 : 0);
 }
 function restHeal() {
   const before = G.run.hp;
@@ -350,6 +364,7 @@ function continueRun() {
   const data = loadSave();
   if (!data) return;
   G.run = data.run;
+  if (!G.run.conductor) G.run.conductor = 'ash'; // saves from before Mara
   G.combat = null; G.reward = null; G.shop = null; G.event = null;
   G.eventResult = null; G.treasure = null; G.storyCard = null; G.pendingNode = null;
   G.showDeck = false; G.pileView = null; G.menuOpen = false;

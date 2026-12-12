@@ -46,4 +46,6 @@ const SFX = {
   win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.06), i * 130)); },
   lose() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.35, 'sine', 0.06), i * 160)); },
   click() { tone(700, 0.05, 'triangle', 0.03); },
+  combo() { [660, 880, 1100].forEach((f, i) => setTimeout(() => tone(f, 0.12, 'triangle', 0.055), i * 55)); },
+  thorns() { noiseBurst(0.1, 0.08, 3200); tone(1400, 0.08, 'square', 0.03, 900); },
 };

@@ -11,7 +11,7 @@ const G = {
   showDeck: false, pileView: null, menuOpen: false,
   floaters: [], fx: [], hurtFlash: 0,
   tutorialStep: 0, tutorialDone: false,
-  ascensionPick: 0, copiedLedger: false,
+  ascensionPick: 0, conductorPick: 'ash', copiedLedger: false,
 };
 try { G.tutorialDone = localStorage.getItem('emberline-tutorial-done') === '1'; }
 catch (e) { G.tutorialDone = false; }
@@ -34,7 +34,8 @@ function startNewRun(seed) {
   ensureAudio(); SFX.turn();
   clearSave();
   G.copiedLedger = false;
-  newRun(seed, Math.min(G.ascensionPick || 0, ascensionUnlocked()));
+  newRun(seed, Math.min(G.ascensionPick || 0, ascensionUnlocked()),
+    G.conductorPick || 'ash');
   G.tutorialStep = 0;
   // The opening beat: why this train runs, before the first room.
   G.storyCard = STORY.opening;
@@ -45,6 +46,10 @@ function startNewRun(seed) {
 function startDailyRun() { startNewRun(dailySeed()); }
 function pickAscension(level) {
   G.ascensionPick = Math.min(level, ascensionUnlocked());
+  SFX.click(); render();
+}
+function pickConductor(id) {
+  G.conductorPick = conductorById(id).id;
   SFX.click(); render();
 }
 function openBestiary() { G.screen = 'bestiary'; SFX.click(); render(); }
@@ -83,8 +88,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 's' || e.key === 'S') usePotion(1);
   else if (e.key === 'd' || e.key === 'D') usePotion(2);
 });
-function stagePresetRun(relicIds, deckIds, hp, floor) {
-  newRun(20261212);
+function stagePresetRun(relicIds, deckIds, hp, floor, conductorId) {
+  newRun(20261212, 0, conductorId || 'ash');
   G.run.relics = relicIds;
   G.run.deck = deckIds.map(id => makeCardInstance(id.replace('+', ''), id.endsWith('+')));
   G.run.hp = hp; G.run.floor = floor; G.run.gold = 187;
@@ -142,22 +147,24 @@ function shotMap() {
   render();
 }
 function shotReward() {
-  stagePresetRun(['coal_heart', 'brass_key', 'iron_lantern', 'stokers_glove', 'ashen_compass', 'signal_bell'],
-    STARTER_DECK.concat(['furnace_blast', 'molten_arc', 'stokers_rhythm', 'ash_mirror', 'ember_rain']), 52, 9);
+  // Mara's run, Coal Tax Stamp owned: the reward honestly offers 4 cards.
+  stagePresetRun(['thorn_ticket', 'brass_key', 'iron_lantern', 'stokers_glove', 'ashen_compass', 'signal_bell', 'coal_tax_stamp'],
+    conductorById('mara').deck.concat(['furnace_blast', 'molten_arc', 'stokers_rhythm', 'ash_mirror', 'ember_rain']), 47, 9, 'mara');
   G.reward = {
     kind: 'elite', gold: 72, potion: 'ember_potion',
-    cards: ['furnace_choir', 'solar_flare', 'dragon_of_the_line'],
-    relics: ['quiet_coal'], pickedCard: false, pickedRelic: false,
+    cards: ['grand_signal', 'night_mail', 'dawn_valve', 'furnace_choir'],
+    relics: ['cinder_locket'], pickedCard: false, pickedRelic: false,
   };
   G.run.potions.push('ember_potion');
   G.screen = 'reward';
   render();
 }
 function shotBoss() {
+  // Mara drives the finale: teal coat, magenta scarf, thorned hand.
   stagePresetRun(
-    ['coal_heart', 'brass_key', 'iron_lantern', 'stokers_glove', 'signal_bell', 'furnace_tooth', 'quiet_coal', 'ashen_compass', 'thorn_ticket', 'conductors_watch'],
-    STARTER_DECK.concat(['furnace_blast+', 'ember_rain', 'terminus_cannon', 'overdrive', 'stoke_the_sun', 'ash_rebirth', 'cinder_hound', 'firebreak', 'pressure_gauge', 'signal_lamp']),
-    41, 15);
+    ['thorn_ticket', 'brass_key', 'iron_lantern', 'stokers_glove', 'signal_bell', 'furnace_tooth', 'quiet_coal', 'ashen_compass', 'cinder_locket', 'conductors_watch'],
+    conductorById('mara').deck.concat(['furnace_blast+', 'ember_rain', 'terminus_cannon', 'overdrive', 'stoke_the_sun', 'ash_rebirth', 'cinder_hound', 'firebreak', 'pressure_gauge', 'signal_lamp']),
+    38, 15, 'mara');
   G.run.act = 3;
   startBattle(['ashen_terminus'], 'boss');
   const c = G.combat;

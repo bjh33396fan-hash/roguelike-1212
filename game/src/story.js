@@ -31,7 +31,8 @@ const STORY = {
         + 'pocket, his handwriting in the margins: "It knows my name. '
         + 'Do not answer when the platform calls yours." Somewhere ahead '
         + 'he is still on duty — the Ashen Conductor, punching tickets '
-        + 'for the Terminus now.',
+        + 'for the Terminus now. The Coal Dragon nests in his tender '
+        + 'car, and the Station Master stamps every timetable DEAD.',
       button: 'Into the rust yards ▶',
     },
     3: {
@@ -85,6 +86,54 @@ const STORY = {
       + 'He intends it to be yours.',
     boiler_knight: 'A knight of the old line, still guarding a crossing '
       + 'that no longer exists.',
+    coal_dragon: 'The Coal Dragon nests in the tender car of a train '
+      + 'that burned in 1911. It remembers the taste of conductors.',
+    station_master: '"No departures," says the Station Master, stamping '
+      + 'your timetable with a date a century dead. "Not yours."',
+    mother_of_sparks: 'The Mother of Sparks folds her burning wings '
+      + 'around a clutch of ember eggs. Every one is a name.',
+    night_porter: 'The Night Porter carries luggage nobody packed, '
+      + 'for passengers nobody can see. He wants your bag too.',
+    furnace_mimic: 'That is not your furnace. That is not your furnace. '
+      + 'It opens its door anyway, and smiles with your fire.',
+    pocket_gnome: 'The Pocket Gnome has your spare key, your loose '
+      + 'change, and strong opinions about both.',
+    tender_of_ash: 'The Tender of Ash keeps the dead engines fed, '
+      + 'one shovelful of names at a time.',
+    ash_miller: 'The Ash Miller grinds the desert between two millstones '
+      + 'and sells the flour back to the wind.',
+    mirror_porter: 'The Mirror Porter carries your reflection to a '
+      + 'platform you have not reached yet. It is already tired.',
+    dawn_eater: 'The Dawn Eater has swallowed every sunrise since the '
+      + 'ash fell. It can hear yours coming.',
+    night_dispatcher: '"All trains are cancelled," says the Night '
+      + 'Dispatcher, chalking your name off the board. "Especially yours."',
+    cinder_archivist: 'The Cinder Archivist files every burned card '
+      + 'by name. Yours has its own drawer.',
+    platform_usher: 'The Platform Usher shows you to a seat that has '
+      + 'been empty for a century. It is still warm.',
+    soot_ferret: 'The Soot Ferret has stolen three tickets and a '
+      + 'sandwich. It regrets nothing.',
+    siding_sprite: 'The Siding Sprite lives in the trains that never '
+      + 'left. It waves at every one that does.',
+    ash_badger: 'The Ash Badger digs through cinders for yesterday\'s '
+      + 'lunches and tomorrow\'s grudges.',
+    rivet_crab: 'The Rivet Crab wears the hull of a wrecked engine '
+      + 'and clicks like a timetable.',
+    switch_witch: 'The Switch Witch throws every lever twice: once '
+      + 'for the train, once for the curse.',
+    signal_harpy: 'The Signal Harpy nests on the gantry and screams '
+      + 'the departures in the wrong order.',
+    kiln_hound: 'The Kiln Hound sleeps in the furnace and dreams '
+      + 'in sparks. Do not whistle.',
+    cinder_duchess: 'The Cinder Duchess holds court in a burnt '
+      + 'first-class carriage. Bow, or burn.',
+    engine_ghost: 'The Engine Ghost is the train that never arrived, '
+      + 'still arriving, forever.',
+    coal_baron: '"Every lump on this line is mine," says the Coal '
+      + 'Baron, counting your deck like coin.',
+    mother_of_signals: 'The Mother of Signals raised every lamp on '
+      + 'the line. She is disappointed in all of them.',
   },
   victory: {
     ashen_terminus: 'The departure boards go blank, one by one, like '
@@ -137,11 +186,46 @@ const EVENT_CHAINS = [
     fx: [['gold', 60], ['upgrade', 1]],
   },
   {
+    flag: 'garden_planted', event: 'dawn_platform',
+    label: 'Show the dawn your planted ember',
+    result: 'Your ember answers the horizon, row by row, until the '
+      + 'whole garden stands lit behind you like a second sunrise.',
+    fx: [['maxHp', 10], ['heal', 16]],
+  },
+  {
+    flag: 'read_timetable', event: 'porters_lodge',
+    label: 'Find your coat by its departure time',
+    result: 'Third hook from the left. In the pocket: a relic, and a '
+      + 'note in your handwriting — "you made it further this time."',
+    fx: [['relic', 1], ['upgrade', 1]],
+  },
+  {
+    flag: 'mara_seat', event: 'maras_platform',
+    label: 'Tell Mara her seat kept you warm',
+    result: 'Mara laughs and hangs her spare lantern on your belt. '
+      + '"Then the mail rides with you now. Do not drop it."',
+    fx: [['relic', 1], ['heal', 12]],
+  },
+  {
     flag: 'signal_fixed', event: 'signal_box',
     label: 'Pull the lever you repaired',
     result: 'The track you mended answers. A supply car you never '
       + 'coupled rolls out of the ash, loaded and yours.',
     fx: [['relic', 1], ['potion', 1]],
+  },
+  {
+    flag: 'mail_sorted', event: 'dawn_signal_tower',
+    label: 'Deliver the warm envelope',
+    result: 'The envelope opens itself in the signal light: a relic, '
+      + 'and a timetable with tomorrow finally printed on it.',
+    fx: [['relic', 1], ['heal', 10]],
+  },
+  {
+    flag: 'locker_key', event: 'dawn_signal_tower',
+    label: 'Unlock the tower with the locker key',
+    result: 'The key you never took turns anyway. Inside, the dawn '
+      + 'lens waits, polished by a hundred years of waiting.',
+    fx: [['upgrade', 1], ['gold', 50]],
   },
 ];
 function chainChoiceFor(eventId) {

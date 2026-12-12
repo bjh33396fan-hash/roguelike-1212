@@ -144,7 +144,7 @@ h2, .story-title, .scene-banner, .bestiary-title {
 .intent-attack { color: #ff8b6a; border-color: #ff6a3d; box-shadow: 0 0 22px rgba(255,90,40,.55); }
 .intent-defend { color: #8fd0ff; border-color: #5aa7e8; }
 .intent-buff { color: #ffd76a; border-color: #e8b93d; }
-.intent-weak, .intent-vuln { color: #d8a7ff; border-color: #a86ae8; }
+.intent-weak, .intent-vuln, .intent-curse { color: #d8a7ff; border-color: #a86ae8; }
 .intent-icon { font-size: 24px; } .intent-big { font-size: 34px; line-height: 1; }
 .intent-text { font-size: 16px; letter-spacing: 1px; }
 .battle-log { position: absolute; left: 24px; top: 46px; width: 292px; font-size: 14.5px; line-height: 1.38; z-index: 7;
@@ -467,3 +467,181 @@ h2, .story-title, .scene-banner, .bestiary-title {
 .relic-big { display: block; width: 92px; }
 .shop-row .relic-big { width: 66px; }
 .reward-screen .relic-big { width: 72px; }
+/* Long card rules shrink a step so 156 cards all fit their faces,
+   in hand and in the choice row alike. */
+.card-text-long { font-size: 13.5px; line-height: 1.22; }
+.hand .card-text-long { font-size: 12.5px; }
+.card-choices .card-text-long { font-size: 16px; }
+/* One intent language: red attack, blue guard, gold stoke, violet hex. */
+.intent-attack { border-color: #ff6b5e; }
+.intent-defend { border-color: #6bb8ff; }
+.intent-buff { border-color: #ffd76a; }
+.intent-weak, .intent-vuln, .intent-curse { border-color: #c792ff; }
+/* ---------- two conductors on the title screen ---------- */
+.brand-conductor { color: #ffd76a; font-size: 15px; letter-spacing: 1px; }
+.title-panel { gap: 9px; padding: 16px 38px; max-height: 772px; }
+.game-title { font-size: 76px; letter-spacing: 9px; }
+.title-hook { font-size: 29px; }
+.title-sub { font-size: 18px; line-height: 1.42; max-width: 920px; }
+.title-counts { font-size: 18px; letter-spacing: 1.5px; padding: 6px 20px; white-space: nowrap; }
+.conductor-row { display: flex; gap: 16px; justify-content: center; }
+.conductor-card { display: flex; align-items: center; gap: 12px; width: 452px;
+  text-align: left; color: #f3e9d2; font-family: inherit; cursor: pointer;
+  padding: 8px 16px 8px 10px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(52,64,122,.72), rgba(28,34,72,.82));
+  border: 3px solid rgba(255,190,100,.4);
+  box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+.conductor-card:hover { border-color: #ffd76a; transform: translateY(-2px); }
+.conductor-picked { border-color: #ffd76a;
+  background: linear-gradient(180deg, rgba(122,74,28,.82), rgba(72,40,18,.9));
+  box-shadow: 0 0 30px rgba(255,170,60,.55), 0 12px 26px rgba(0,0,0,.5); }
+.conductor-portrait { flex: none; width: 76px; }
+.conductor-portrait .conductor-svg { width: 76px; height: 88px; }
+.conductor-info { display: flex; flex-direction: column; gap: 3px; }
+.conductor-info b { font-size: 23px; color: #ffe9c4; letter-spacing: .5px; }
+.conductor-info small { font-size: 15.5px; line-height: 1.35; color: #d9d2bd; }
+.conductor-passive { color: #ffd76a !important; font-weight: bold; }
+.start-button { font-size: 26px; padding: 13px 40px; }
+/* ---------- final-check polish: light, size, legibility ---------- */
+.battle-scene::after { content: ''; position: absolute; inset: 0; z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(720px 360px at 50% 88%, rgba(255,140,45,.16), transparent 65%),
+    linear-gradient(180deg, rgba(6,8,24,.18), transparent 26%, transparent 78%, rgba(6,8,24,.28)); }
+.scene-banner { left: 46.5%; font-size: 30px; text-shadow: 0 3px 0 rgba(90,30,4,.65), 0 6px 18px rgba(0,0,0,.9); }
+.plan-line { top: 48px; font-size: 22px; padding: 5px 22px; }
+.intent { padding: 7px 18px; }
+.intent-big { font-size: 37px; } .intent-text { font-size: 17px; }
+.foe-name { font-size: 22px; }
+.battle-log { width: 248px; top: 44px; font-size: 13.5px;
+  background: rgba(13,18,44,.8); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+.card-art-svg { transform: scale(1.14); }
+.map-board { height: 596px; }
+.panel-screen { background:
+  radial-gradient(900px 480px at 50% -6%, rgba(255,140,55,.3), transparent 62%),
+  radial-gradient(760px 420px at 92% 108%, rgba(232,79,138,.16), transparent 60%); }
+.reward-screen .card-choices { gap: 18px; flex-wrap: nowrap; }
+.reward-screen .card-choices .card { width: 188px; }
+.reward-screen .card-choices .card-art { height: 62px; }
+.reward-screen .card-choices .card-name { min-height: 34px; }
+.reward-screen .card-choices .card-text { font-size: 17.5px; line-height: 1.25; }
+.reward-screen .card-choices .card-text-long { font-size: 15.5px; }
+/* ---------- large type pass: every label readable at a glance ----------
+   The hand, top bar, log, status lines and map all step up a size,
+   with heavier strokes and darker backing plates behind small text,
+   so intents, card rules and counts stay clear on smaller windows. */
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.topbar { gap: 12px; padding: 7px 14px; }
+.brand { font-size: 23px; }
+.brand-conductor { font-size: 17px; }
+.top-stat { font-size: 18px; padding: 5px 12px; border-width: 2px; }
+.relic-chip { border-width: 2px; border-radius: 12px; }
+.relic-fold { font-size: 17px; }
+.potion-chip { width: 46px; border-width: 2px; border-radius: 12px; }
+.battle-scene { height: 462px; }
+.scene-banner { font-size: 35px; letter-spacing: 2.5px;
+  -webkit-text-stroke: 1px rgba(90,30,4,.55); }
+.plan-line { top: 50px; font-size: 25px; padding: 7px 26px; border-width: 4px; }
+.intent { padding: 8px 20px; border-width: 4px; }
+.intent-icon { font-size: 29px; } .intent-big { font-size: 44px; }
+.intent-text { font-size: 20px; letter-spacing: 1.5px; }
+.foe-name { font-size: 25px; }
+.tier-tag { font-size: 17px; border-width: 2px; padding: 2px 8px; }
+.hp-bar { width: 252px; height: 31px; border-width: 3px; }
+.hp-bar span { font-size: 20px; line-height: 28px; }
+.player-hp { width: 272px; }
+.status-line { font-size: 19px; min-height: 25px;
+  text-shadow: 0 1px 3px #000, 0 2px 10px rgba(0,0,0,.9); }
+.battle-log { width: 276px; font-size: 16px; line-height: 1.42;
+  background: rgba(10,14,38,.88); border-left-width: 5px; padding: 9px 13px; }
+.furnace-label { font-size: 16px; } .ember-count { font-size: 31px; }
+.furnace-note { font-size: 16px; }
+.floater { font-size: 36px; -webkit-text-stroke: 1px rgba(40,16,2,.6); }
+.floater-big, .floater-crit { font-size: 68px; }
+.battle-controls { height: 242px; }
+.energy-orb { width: 114px; height: 114px; padding-top: 18px; border-width: 5px; }
+.energy-num { font-size: 54px; } .energy-num small { font-size: 28px; }
+.energy-label { font-size: 16px; }
+.pile b { font-size: 31px; } .pile span { font-size: 13px; }
+.pile-row .pile b { font-size: 24px; } .pile-row .pile span { font-size: 12px; }
+.burn-button { width: 168px; font-size: 21px; border-width: 4px; }
+.end-turn-button { width: 160px; font-size: 24px; }
+.end-turn-button small { font-size: 16px; }
+.hand { padding-bottom: 14px; }
+.hand .card { margin: 0 -9px; width: 164px; height: 230px; padding: 22px 11px 9px;
+  border-width: 5px; }
+.hand .card-art { height: 58px; }
+.hand .card-name { font-size: 20.5px; min-height: 44px; line-height: 1.08; }
+.hand .card-text { font-size: 17.5px; line-height: 1.24; }
+.hand .card-text-long { font-size: 15px; }
+.card-cost { width: 52px; height: 52px; font-size: 31px; line-height: 47px; border-width: 4px; }
+.card-burn-tag { font-size: 16.5px; padding: 4px 12px; border: 2px solid #ffd9a0; }
+.card-type { font-size: 13.5px; }
+.counts-strip { height: 36px; font-size: 20px; letter-spacing: 3px; gap: 14px;
+  border-top-width: 3px; }
+.counts-strip b { font-size: 24px; }
+.map-screen { padding: 10px 30px; }
+.map-head h2 { font-size: 40px; }
+.map-head p { font-size: 21px; }
+.map-board { height: 572px; margin-top: 8px; border-width: 3px; }
+.map-node { width: 45px; height: 45px; font-size: 24px; border-width: 4px; }
+.map-node small { font-size: 16px; padding: 1px 7px; border-width: 2px; }
+.node-boss { width: 80px; height: 80px; font-size: 46px; }
+.map-legend { font-size: 18px; bottom: 10px; }
+.map-sign { font-size: 17px; padding: 7px 14px; border-width: 3px; }
+.panel-sub { font-size: 24px; }
+.reward-screen h2 { font-size: 42px; }
+.reward-screen .card-choices .card { width: 198px; height: 252px; }
+.reward-screen .card-choices .card-art { height: 66px; }
+.reward-screen .card-choices .card-name { font-size: 25px; min-height: 40px; }
+.reward-screen .card-choices .card-text { font-size: 19.5px; }
+.reward-screen .card-choices .card-text-long { font-size: 17px; }
+.relic-choice { font-size: 23px; }
+.relic-choice small { font-size: 19px; }
+.reward-screen .relic-big { width: 84px; }
+.panel-note { font-size: 20px; }
+.ghost-button { font-size: 23px; }
+.big-button { font-size: 27px; }
+/* gen11 fit pass: enlarged type must never push anything off stage */
+.topbar { gap: 9px; } .brand { font-size: 21px; letter-spacing: 1.5px; }
+.top-stat { font-size: 17px; padding: 5px 10px; }
+.potion-chip { width: 42px; }
+.scene-banner { font-size: 33px; }
+.battle-log { width: 262px; font-size: 15px; }
+.energy-orb { width: 108px; height: 108px; }
+.burn-button { width: 160px; font-size: 20px; }
+.end-turn-button { width: 152px; font-size: 22px; }
+.hand .card { margin: 0 -11px; width: 158px; }
+.hand .card-name { font-size: 19.5px; }
+.counts-strip { font-size: 18px; letter-spacing: 1.6px; gap: 10px; }
+.counts-strip b { font-size: 22px; }
+.map-board { height: 540px; }
+.map-head p { font-size: 20px; }
+.reward-screen .card-choices .card { width: 190px; height: 246px; }
+.reward-screen .card-choices { gap: 16px; }
+/* gen11 fit pass 2: hand, reward and cost orb inside the stage */
+.battle-controls { gap: 8px; padding: 0 10px 10px; }
+.energy-orb { width: 102px; height: 102px; }
+.burn-button { width: 152px; } .end-turn-button { width: 144px; font-size: 21px; }
+.hand .card { margin: 0 -12px; width: 152px; height: 222px; }
+.hand .card-name { font-size: 19px; min-height: 40px; }
+.card-cost { width: 48px; height: 48px; font-size: 29px; line-height: 43px; }
+.card-name { padding: 0 10px; }
+.reward-screen { padding-top: 4px; }
+.reward-screen h2 { font-size: 38px; }
+.reward-screen .panel-sub { font-size: 22px; margin: 6px 0 2px; }
+.reward-screen .relic-choice { padding: 8px 18px; }
+.reward-screen .relic-big { width: 66px; }
+.reward-screen .card-choices .card { height: 236px; }
+.reward-screen .card-choices .card-art { height: 56px; }
+.reward-screen .panel-note { font-size: 18px; margin-top: 4px; }
+.reward-screen .panel-actions { margin-top: 6px; }
+.map-legend { font-size: 16.5px; }
+.hand { padding-bottom: 20px; } .hand .card { height: 218px; }
+.reward-screen .card-choices .card-art { height: 52px; }
+.reward-screen .card-choices .card-name { min-height: 36px; }
+.reward-screen .card-choices .card-text { font-size: 18.5px; }
+/* gen12 fit: act signs and legend never hide under map nodes */
+.map-sign { z-index: 5; white-space: nowrap; }
+.map-legend { z-index: 5; left: 50%; right: auto; transform: translateX(-50%);
+  white-space: nowrap; background: rgba(20,16,40,.72); border-radius: 8px;
+  padding: 3px 14px; }

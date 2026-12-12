@@ -1,8 +1,8 @@
 // ROLE: card faces and shared chrome for EMBERLINE — paper cards with a cost
 // gem, rarity frame, a parametric SVG art medallion (one shared skeleton,
-// a data row per motif, a per-card accent so no two of the 96 cards look
+// a data row per motif, a per-card accent so no two of the 156 cards look
 // alike) and rules text readable at a glance, drawn SVG icons for all
-// 34 relics and 11 potions from the same skeleton, plus the top bar
+// 66 relics and 30 potions from the same skeleton, plus the top bar
 // (HP, gold, deck, relics, potions) on every screen.
 'use strict';
 // Card art is drawn, not typed: each motif is a row [shape, main, accent]
@@ -39,6 +39,7 @@ const ART_MOTIFS = {
   overdrive: ['speed', '#ff5a3d', '#ffd76a'], rebirth: ['phoenix', '#ff7a2a', '#ffd76a'],
   smolder: ['smolder', '#c24e06', '#ffb35c'], brake: ['brake', '#c23d3d', '#fff3d6'],
   signal: ['signal', '#3a3a4a', '#ff5a3d'],
+  match: ['match', '#ff7a2a', '#ffd76a'],
 };
 const ART_INK = '#20102a';
 function artShapeSvg(shape, main, accent) {
@@ -327,7 +328,7 @@ function cardArtSvg(def) {
     + artShapeSvg(motif[0], motif[1], motif[2]) + '</svg>';
 }
 // Relics and potions draw from the same motif skeleton as the cards:
-// one row per item, so all 34 relics and 11 potions get a unique drawn
+// one row per item, so all 66 relics and 30 potions get a unique drawn
 // icon in the top bar, the shop and the reward screen alike.
 const ITEM_MOTIFS = {
   brass_key: ['key', '#e8b93d', '#fff3d6'], iron_lantern: ['lantern', '#ffb35c', '#3a3a4a'],
@@ -353,6 +354,33 @@ const ITEM_MOTIFS = {
   draw_potion: ['eye', '#3d6ea8', '#ffd76a'], ember_potion: ['bottle', '#ff7a2a', '#c23d3d'],
   thorn_potion: ['bottle', '#8a2a4a', '#3d8a4a'], marking_potion: ['bottle', '#3a3a5e', '#e8b93d'],
   stoker_potion: ['bottle', '#7a4a9a', '#ff9a2a'],
+  ash_ward: ['shield', '#8a92c2', '#ffb35c'], thorn_lantern: ['lantern', '#3d8a4a', '#ff8ba0'],
+  furnace_valve: ['valve', '#c24e06', '#ffd76a'], ember_veil: ['veil', '#ffb35c', '#c23d3d'],
+  dawn_pin: ['pin', '#ffd76a', '#ff8ba0'], burners_mark: ['flame', '#c23d3d', '#ffd76a'],
+  pilgrims_boots: ['boot', '#6e3a1a', '#b8e8d8'], coal_magnet: ['coal', '#3a3a4a', '#e8b93d'],
+  merchants_ledger: ['book', '#425fa3', '#ffd76a'],
+  cinder_locket: ['heart', '#e84f8a', '#ffd76a'], ashen_thimble: ['rivet', '#b8d8f0', '#e84f8a'],
+  porters_bell: ['bell', '#b87333', '#fff3d6'], flare_kit: ['flare', '#ff8c2e', '#c23d3d'],
+  coal_tax_stamp: ['paper', '#ffd76a', '#c23d3d'],
+  smolder_potion: ['bottle', '#7a6a8a', '#ffb35c'], curse_potion: ['drop', '#b8e8d8', '#3d8a6a'],
+  blast_potion: ['spark', '#ff5a3d', '#ffd76a'],
+  departure_whistle: ['whistle', '#c23d3d', '#ffd76a'], platform_charm: ['orb', '#e84f8a', '#fff3d6'],
+  stamp_album: ['book', '#3d8a6a', '#ffd76a'], mail_sack: ['bucket', '#8a5a2a', '#e84f8a'],
+  dawn_bell: ['bell', '#ffb35c', '#fff3d6'], timetable_ribbon: ['feather', '#e84f8a', '#ffd76a'],
+  coffee_potion: ['jar', '#6e3a1a', '#fff3d6'], kiln_salts: ['jar', '#dfe6f2', '#ff7a2a'],
+  siding_lamp: ['lantern', '#6fbf4a', '#ffd76a'], departure_bell: ['bell', '#3d8a6a', '#ffd76a'],
+  kiln_mittens: ['glove', '#c23d3d', '#ffb35c'], soot_ledger: ['book', '#2e2e3e', '#e8b93d'],
+  dawn_locket: ['heart', '#ffb35c', '#e84f8a'], thorn_parasol: ['umbrella', '#3d8a4a', '#ff8ba0'],
+  sun_compass: ['compass', '#e8b93d', '#c23d3d'], mail_stamp: ['paper', '#e84f8a', '#425fa3'],
+  furnace_mirror: ['orb', '#d8d2e8', '#ff7a2a'], signal_crown: ['crown', '#2e2e3e', '#6fbf4a'],
+  coal_rosary: ['beads', '#2e2e3e', '#ffd76a'], ember_scuttle: ['bucket', '#c24e06', '#ffd76a'],
+  dawn_draught: ['bottle', '#ffb35c', '#e84f8a'], thorn_tonic: ['bottle', '#3d8a4a', '#ffd76a'],
+  signal_salts: ['jar', '#6fbf4a', '#2e2e3e'], night_coffee: ['jar', '#3a3a5e', '#fff3d6'],
+  furnace_broth: ['jar', '#c24e06', '#ffb35c'], ash_antidote: ['drop', '#b8e8d8', '#7a6a8a'],
+  coal_tonic: ['bottle', '#2e2e3e', '#ff9a2a'], mail_tea: ['jar', '#e84f8a', '#fff3d6'],
+  ember_salts: ['jar', '#ff7a2a', '#ffd76a'], iron_broth: ['jar', '#8a92c2', '#ffb35c'],
+  widow_wine: ['bottle', '#8a2a4a', '#d8d2e8'], dispatcher_drops: ['drop', '#425fa3', '#ffd76a'],
+  terminus_tea: ['jar', '#3d6ea8', '#b8e8d8'], phoenix_ash: ['feather', '#ffd76a', '#c23d3d'],
 };
 function itemIconSvg(item) {
   const motif = ITEM_MOTIFS[item.id] || ['flame', '#ff7a2a', '#ffd76a'];
@@ -369,6 +397,9 @@ const KEYWORD_HELP = [
   ['Power', 'Power: stays in play and triggers every turn (or on every burn).'],
   ['Retain', 'Retain: stays in your hand at end of turn instead of discarding.'],
   ['Combo', 'Combo: bonus if you already played 2+ cards this turn.'],
+  ['Echo', 'Echo: bonus if you already played a card this turn — do not play it first.'],
+  ['Departure', 'Departure: scales with the battle clock — stronger the longer the fight lasts (max 5 turns).'],
+  ['only.', 'Conductor-only: offered only to that conductor, never to the other.'],
   ['Exhaust', 'Exhaust: gone for the rest of this battle after playing.'],
   ['Smolder', 'Smolder: burns the foe for that much at end of turn, then fades by 1.'],
   ['Vulnerable', 'Vulnerable: takes 50% more attack damage.'],
@@ -376,6 +407,11 @@ const KEYWORD_HELP = [
   ['Thorns', 'Thorns: attackers take that much damage back.'],
   ['Ember', 'Ember: your attacks deal +1 damage per Ember. Burning a card gains 1.'],
   ['Unplayable', 'Curse: cannot be played. Burn it in the furnace, or pay its price.'],
+  ['burned this turn', 'Burn scaling: grows with every card you fed the furnace this turn.'],
+  ['your Ember', 'Ember scaling: reads your current Ember — burn first, then cash in.'],
+  ['your Thorns', 'Thorns scaling: reads your current Thorns — stack the hedge, then lash.'],
+  ['in your hand', 'Hand scaling: a fat hand hits harder; draw before you swing.'],
+  ['Block', 'Block: absorbs attack damage. It resets at the start of your turn.'],
 ];
 function cardTitle(inst) {
   const def = cardDef(inst);
@@ -411,7 +447,8 @@ function cardHtml(inst, opts) {
     + '<span class="card-art art-' + def.type + '">' + cardArtSvg(def) + '</span>'
     + '<span class="card-type">' + def.type.toUpperCase() + ' · ' + rarityMark + ' '
     + def.rarity.toUpperCase() + '</span>'
-    + '<span class="card-text">' + esc(cardText(inst)) + '</span>'
+    + '<span class="card-text' + (cardText(inst).length > 52 ? ' card-text-long' : '')
+    + '">' + esc(cardText(inst)) + '</span>'
     + '</button>';
 }
 function topBarHtml() {
@@ -420,7 +457,7 @@ function topBarHtml() {
   // tooltip lists the rest, so potions never get pushed off stage.
   const shownRelics = r.relics.length > 10 ? r.relics.slice(0, 9) : r.relics;
   const foldedRelics = r.relics.slice(shownRelics.length);
-  const chipSize = r.relics.length > 8 ? 30 : 36;
+  const chipSize = r.relics.length > 8 ? 32 : 38;
   let relics = shownRelics.map(id => {
     const relic = RELIC_BY_ID[id];
     return '<span class="relic-chip" style="width:' + chipSize + 'px" title="'
@@ -439,7 +476,8 @@ function topBarHtml() {
   }).join('');
   const emptySlots = Math.max(0, r.potionSlots - r.potions.length);
   return '<div class="topbar">'
-    + '<div class="brand">🚂 EMBERLINE</div>'
+    + '<div class="brand">🚂 EMBERLINE <span class="brand-conductor">· '
+    + conductorById(r.conductor).short + '</span></div>'
     + '<div class="top-stat hp-stat">❤ ' + r.hp + '/' + r.maxHp + '</div>'
     + '<div class="top-stat gold-stat">🪙 ' + r.gold + '</div>'
     + '<div class="top-stat">🗺 Floor ' + Math.max(1, r.floor) + '/15 · Act ' + r.act + '</div>'

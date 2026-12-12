@@ -1,6 +1,7 @@
 // ROLE: every non-battle screen of EMBERLINE — title over the same big
-// train as the battle screen (Ascension ladder, daily seed, bestiary
-// entry), the 26-foe bestiary with intent cycles, story interlude cards,
+// train as the battle screen (2 conductors to choose from, Ascension
+// ladder, daily seed, bestiary entry), the 50-foe bestiary with intent
+// cycles, story interlude cards,
 // the 15-floor map of rooms on rails ending at the foreshadowed boss,
 // card rewards, rest, shop, chained events, and endings with the full
 // shareable run ledger.
@@ -21,6 +22,19 @@ function titleHtml() {
     + '<span class="asc-note">' + esc(ASCENSION_LADDER[pick].name + ' — ' + ASCENSION_LADDER[pick].text)
     + (unlocked < 5 ? ' Beat the line to unlock Asc ' + (unlocked + 1) + '.' : ' The whole ladder is yours.')
     + '</span></div>';
+  const conductorPick = G.conductorPick || 'ash';
+  const conductorHtml = '<div class="conductor-row" role="radiogroup" aria-label="Choose your conductor">'
+    + CONDUCTORS.map(c => '<button class="conductor-card'
+      + (c.id === conductorPick ? ' conductor-picked' : '')
+      + '" role="radio" aria-checked="' + (c.id === conductorPick)
+      + '" onclick="pickConductor(\'' + c.id + '\')">'
+      + '<span class="conductor-portrait">' + conductorSvg(c.id) + '</span>'
+      + '<span class="conductor-info"><b>' + esc(c.name) + '</b>'
+      + '<small>' + esc(c.title) + ' · ' + c.hp + ' HP · '
+      + esc(RELIC_BY_ID[c.relic].name) + '</small>'
+      + '<small class="conductor-passive">' + esc(c.passive) + '</small>'
+      + '</span></button>').join('')
+    + '</div>';
   const continueBtn = save
     ? '<button class="big-button start-button" onclick="continueRun()">▶ Continue — floor '
       + Math.max(1, save.run.floor) + '/15 · HP ' + save.run.hp + '/' + save.run.maxHp + '</button>'
@@ -30,14 +44,16 @@ function titleHtml() {
     + '<div class="title-panel">'
     + '<h1 class="game-title">EMBERLINE</h1>'
     + '<p class="title-hook">BURN YOUR HAND TO FEED THE FIRE</p>'
-    + '<p class="title-sub">The ash took the sun a century ago. You are conductor and stoker '
-    + 'of the last ember train crossing the ash desert — every card in your hand can be played, '
+    + '<p class="title-sub">The ash took the sun a century ago. Two conductors still drive '
+    + 'the last ember train across the ash desert — every card in your hand can be played, '
     + 'or burned in the furnace for energy and Ember. Climb 15 floors of rooms and break '
     + 'the station that eats trains, or become the next name on its boards.</p>'
-    + '<div class="title-counts">' + CARD_POOL.length + ' CARDS · ' + FOE_POOL.length
+    + '<div class="title-counts">' + CONDUCTORS.length + ' CONDUCTORS · '
+    + CARD_POOL.length + ' CARDS · ' + FOE_POOL.length
     + ' FOES · ' + RELIC_POOL.length + ' RELICS · ' + EVENT_POOL.length
     + ' EVENTS · ' + POTION_POOL.length + ' POTIONS · ' + MAP_FLOORS + ' FLOORS · '
     + FOE_POOL.filter(f => f.tier === 'boss').length + ' BOSSES</div>'
+    + conductorHtml
     + ascHtml
     + '<div class="title-actions">' + continueBtn
     + '<button class="big-button start-button" onclick="startNewRun()">▶ '
@@ -83,7 +99,9 @@ function bestiaryHtml() {
     + '<div class="title-backdrop">' + trainBackdropSvg() + '</div>'
     + '<div class="bestiary-panel" role="dialog" aria-label="Bestiary">'
     + '<h2 class="bestiary-title">📖 BESTIARY — ' + FOE_POOL.length + ' HAUNTERS OF THE LINE</h2>'
-    + '<p class="bestiary-sub">19 line-haunters across three acts · 5 elites · 2 bosses that change '
+    + '<p class="bestiary-sub">' + foesOfTier('normal').length
+    + ' line-haunters across three acts · ' + foesOfTier('elite').length
+    + ' elites · ' + foesOfTier('boss').length + ' bosses that change '
     + 'phase at half health. Intents cycle in the order shown — plan around them, then burn.</p>'
     + '<div class="bestiary-grid">' + cards + '</div>'
     + '<button class="big-button" onclick="closeBestiary()">Back to the platform (Esc)</button>'
@@ -170,8 +188,8 @@ function mapHtml() {
     + '<div class="map-sign sign-act1">🚂 ACT I · ASH FLATS</div>'
     + '<div class="map-sign sign-act2">ACT II · RUST YARDS</div>'
     + '<div class="map-sign sign-act3">ACT III · BLACK TERMINUS</div>'
-    + '<div class="map-legend">ACT I · ash flats — ACT II · rust yards — ACT III · the black terminus · '
-    + bossName + ' WAITS AT FLOOR 15</div></div></div>'
+    + '<div class="map-legend">' + bossName + ' WAITS AT FLOOR 15</div></div></div>'
+    + countsStripHtml()
     + deckViewHtml();
 }
 function enterNodeByKey(floor, col) { enterNode(G.run.map[floor - 1][col]); }
@@ -197,7 +215,8 @@ function rewardHtml() {
     + (rw.potionFull ? ' · a potion dropped but your slots are full (' + G.run.potions.length + '/' + G.run.potionSlots + ')' : '')
     + ' · deck of ' + G.run.deck.length + ' cards</p>'
     + (relics ? '<h3>' + (rw.pickedRelic ? 'Relic taken' : 'Take a relic') + '</h3><div class="choice-row">' + relics + '</div>' : '')
-    + '<h3>' + (rw.pickedCard ? 'Card added to your deck' : 'Choose 1 of 3 cards for your deck') + '</h3>'
+    + '<h3>' + (rw.pickedCard ? 'Card added to your deck'
+      : 'Choose 1 of ' + rw.cards.length + ' cards for your deck') + '</h3>'
     + '<div class="choice-row card-choices">' + cards + '</div>'
     + (unpicked.length ? '<p class="panel-note">Still unclaimed: ' + unpicked.join(' and ')
         + ' — Continue leaves it behind.</p>' : '')
@@ -205,6 +224,7 @@ function rewardHtml() {
     + (rw.pickedCard ? '' : '<button class="ghost-button" onclick="takeRewardCard(null)">Skip the card</button>')
     + (rw.relics.length && !rw.pickedRelic ? '<button class="ghost-button" onclick="takeRewardRelic(null)">Skip the relic</button>' : '')
     + '<button class="big-button" onclick="backToMap()">Continue up the line 🗺</button></div></div>'
+    + countsStripHtml()
     + deckViewHtml();
 }
 function restHtml() {
@@ -341,6 +361,30 @@ function treasureHtml() {
     + '</div>' + deckViewHtml();
 }
 function takeTreasure() { gainRelic(G.treasure); G.treasure = null; backToMap(); }
+// The ledger names the deck you actually built: count archetype cards
+// (and burns, for the furnace faithful) and crown the loudest suit.
+function archetypeLabel() {
+  const suits = { burn: 0, ember: 0, thorns: 0, draw: 0 };
+  const kinds = {
+    burn: ['burnScale', 'emberPerBurn', 'burnRandom'],
+    ember: ['ember', 'emberDmg', 'emberBlock', 'emberEcho', 'emberSmolder'],
+    thorns: ['thorns', 'thornsStrike', 'echoThorns'],
+    draw: ['draw', 'comboDraw', 'echoDraw'],
+  };
+  for (const inst of G.run.deck) {
+    const fx = cardFx(inst).map(f => f[0]);
+    for (const suit of Object.keys(suits)) {
+      if (fx.some(k => kinds[suit].includes(k))) suits[suit] += 1;
+    }
+  }
+  suits.burn += Math.floor((G.run.stats.burns || 0) / 12);
+  const best = Object.entries(suits).sort((a, b) => b[1] - a[1])[0];
+  const names = { burn: '🔥 BURN — the furnace ate well',
+    ember: '☀ EMBER — white heat, held',
+    thorns: '🌹 THORNS — they broke on the boiler',
+    draw: '🃏 DRAW — the timetable was a weapon' };
+  return best[1] >= 4 ? names[best[0]] : '⚖ BALANCED — every tool in the cab';
+}
 function endHtml(won) {
   const r = G.run;
   const st = r.stats || { burns: 0, cardsPlayed: 0, foesSlain: 0, goldEarned: 0, startedAt: Date.now() };
@@ -352,10 +396,12 @@ function endHtml(won) {
     .map(c => esc(cardName(c))).join(' · ');
   const relicNames = r.relics.map(id => esc(RELIC_BY_ID[id].name)).join(' · ');
   const ledger = [
+    ['CONDUCTOR', conductorById(r.conductor).name],
     ['FLOOR REACHED', r.floor + ' / 15'],
     ['BATTLES WON', r.kills],
     ['FOES SLAIN', st.foesSlain],
     ['CARDS BURNED', st.burns],
+    ['ARCHETYPE', archetypeLabel()],
     ['CARDS PLAYED', st.cardsPlayed],
     ['DECK', r.deck.length + ' cards'],
     ['RELICS', r.relics.length],
@@ -391,12 +437,14 @@ function ledgerText(won) {
   const r = G.run;
   const st = r.stats || { burns: 0, cardsPlayed: 0, foesSlain: 0, goldEarned: 0 };
   return '🚂 EMBERLINE — ' + (won ? 'THE LINE IS FREE' : 'THE FIRE GOES OUT')
+    + ' · ' + conductorById(r.conductor).name
     + ' · floor ' + r.floor + '/15'
     + (r.ascension ? ' · Ascension ' + r.ascension : '')
     + ' · seed ' + r.seed
     + '\n' + st.foesSlain + ' foes slain · ' + st.burns + ' cards burned · '
     + st.cardsPlayed + ' cards played · deck of ' + r.deck.length
     + ' · ' + r.relics.length + ' relics · ' + st.goldEarned + ' gold earned'
+    + '\\nArchetype: ' + archetypeLabel()
     + '\nBurn your hand to feed the fire.';
 }
 function copyLedger(won) {
