@@ -1,0 +1,724 @@
+// ROLE: the battle screen of EMBERLINE — the ember train itself filling a
+// pre-dawn backdrop (locomotive, lit carriages, rails, moon, ash mesas
+// rimmed with first light), big foes drawn from one shared skeleton with
+// a per-foe look table (body shape, wings, headgear, face, weapon,
+// furnace core) and intent banners over their heads, the big conductor
+// with raised shovel and lit lantern beside the furnace,
+// a fanned hand, the energy orb, draw/discard piles, the BURN toggle that
+// feeds the fire, a PLAN line that prices the burn chain, the hit layer
+// (arcs, bursts, sparks, a card flying into the furnace, foes flashing
+// white as blows land) and a counts strip along the bottom edge.
+'use strict';
+// One look row per foe art: the skeleton below reads these parameters, so
+// 26 foes get their silhouettes from shared parts, not 26 drawing routines.
+const FOE_LOOKS = {
+  rat:      { body: 'beast', ears: 'round', face: 'snout', tail: 'rat', claws: true },
+  imp:      { body: 'round', ears: 'horn', face: 'grin', wings: 'bat', weapon: 'trident' },
+  crow:     { body: 'round', gear: 'crest', face: 'beak', wings: 'feather' },
+  hound:    { body: 'beast', ears: 'point', face: 'snout', collar: true, claws: true },
+  ghost:    { body: 'ghost', face: 'hollow', weapon: 'ticket' },
+  golem:    { body: 'wide', face: 'mask', core: true, arms: 'rock', cracks: true },
+  moth:     { body: 'round', gear: 'antenna', face: 'round', wings: 'moth', fuzz: true },
+  serpent:  { body: 'serpent', face: 'snout', gear: 'hood', tongue: true },
+  wraith:   { body: 'ghost', face: 'hollow', wings: 'feather', weapon: 'lantern' },
+  brute:    { body: 'wide', ears: 'horn', face: 'grin', arms: 'rock', weapon: 'club' },
+  witch:    { body: 'tall', gear: 'witchhat', face: 'grin', weapon: 'staff' },
+  tick:     { body: 'beast', face: 'mask', gear: 'shell', legs: 'spider' },
+  keeper:   { body: 'tall', gear: 'cap', face: 'mask', weapon: 'signal' },
+  knight:   { body: 'wide', gear: 'helmet', face: 'visor', weapon: 'sword', shield: true, core: true },
+  conductor:{ body: 'tall', gear: 'cap', face: 'hollow', weapon: 'lantern', scarf: true },
+  terminus: { body: 'wide', gear: 'stack', face: 'visor', core: true, arms: 'rock', weapon: 'sign' },
+  engine:   { body: 'wide', gear: 'sun', face: 'visor', core: true, arms: 'rock' },
+  bat:      { body: 'round', ears: 'point', face: 'grin', wings: 'bat', claws: true },
+  acolyte:  { body: 'tall', gear: 'witchhat', face: 'hollow', weapon: 'lantern', core: true },
+  ghoul:    { body: 'wide', ears: 'round', face: 'grin', arms: 'rock', claws: true },
+  tender:   { body: 'tall', gear: 'cap', face: 'mask', weapon: 'staff', core: true },
+  brakeman: { body: 'tall', gear: 'cap', face: 'visor', weapon: 'club', shield: true },
+  abbot:    { body: 'wide', gear: 'helmet', face: 'mask', weapon: 'staff', core: true, shield: true },
+  widow:    { body: 'ghost', face: 'hollow', gear: 'witchhat', weapon: 'ticket', scarf: true },
+  // The Mother is no scaled-up moth: double ember wings, a spark-egg
+  // abdomen and a crown of lit antennae of her own.
+  sparkmoth:{ body: 'round', gear: 'sparkcrown', face: 'round', wings: 'sparkmoth', fuzz: true, core: true },
+  glassmoth:{ body: 'round', gear: 'antenna', face: 'hollow', wings: 'glass', fuzz: true },
+};
+function foePalette(h) {
+  return {
+    body: 'hsl(' + h + ',58%,46%)', light: 'hsl(' + h + ',72%,64%)',
+    dark: 'hsl(' + h + ',55%,27%)', deep: 'hsl(' + h + ',62%,16%)',
+    glow: 'hsl(' + ((h + 42) % 360) + ',100%,68%)', ink: '#20102a',
+    brass: '#f0a83e', cream: '#fff3d6',
+  };
+}
+function foeWingsSvg(kind, p) {
+  if (kind === 'feather') {
+    return '<path d="M64 108 Q4 58 10 140 Q30 116 44 140 Q52 118 66 134Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<path d="M156 108 Q216 58 210 140 Q190 116 176 140 Q168 118 154 134Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<path d="M30 104 Q44 122 58 126 M190 104 Q176 122 162 126" stroke="' + p.light + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  }
+  if (kind === 'moth') {
+    return '<ellipse cx="42" cy="96" rx="40" ry="58" transform="rotate(-24 42 96)" fill="' + p.light + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<ellipse cx="178" cy="96" rx="40" ry="58" transform="rotate(24 178 96)" fill="' + p.light + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<circle cx="40" cy="84" r="13" fill="' + p.glow + '"/><circle cx="180" cy="84" r="13" fill="' + p.glow + '"/>'
+      + '<circle cx="52" cy="124" r="8" fill="' + p.dark + '"/><circle cx="168" cy="124" r="8" fill="' + p.dark + '"/>';
+  }
+  if (kind === 'bat') {
+    return '<path d="M66 104 Q14 66 18 122 Q34 104 42 128 Q54 108 68 126Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<path d="M154 104 Q206 66 202 122 Q186 104 178 128 Q166 108 152 126Z" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>';
+  }
+  if (kind === 'sparkmoth') {
+    // Two pairs of ember wings and a belly of glowing spark-eggs: she is
+    // a mother, and the eggs are already lit.
+    return '<ellipse cx="38" cy="82" rx="42" ry="62" transform="rotate(-28 38 82)" fill="' + p.light + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<ellipse cx="182" cy="82" rx="42" ry="62" transform="rotate(28 182 82)" fill="' + p.light + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<ellipse cx="46" cy="150" rx="34" ry="44" transform="rotate(24 46 150)" fill="' + p.body + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<ellipse cx="174" cy="150" rx="34" ry="44" transform="rotate(-24 174 150)" fill="' + p.body + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<circle cx="34" cy="66" r="14" fill="' + p.glow + '"/><circle cx="186" cy="66" r="14" fill="' + p.glow + '"/>'
+      + '<circle cx="52" cy="104" r="9" fill="' + p.dark + '"/><circle cx="168" cy="104" r="9" fill="' + p.dark + '"/>'
+      + '<ellipse cx="110" cy="196" rx="40" ry="22" fill="' + p.dark + '" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<circle cx="88" cy="194" r="9" fill="#ffd76a"/><circle cx="110" cy="200" r="10" fill="#ff9a2a"/>'
+      + '<circle cx="132" cy="194" r="9" fill="#ffd76a"/><circle cx="99" cy="186" r="6" fill="#fff3d6"/>'
+      + '<circle cx="121" cy="186" r="6" fill="#fff3d6"/>';
+  }
+  if (kind === 'glass') {
+    return '<ellipse cx="42" cy="96" rx="40" ry="58" transform="rotate(-24 42 96)" fill="#cfeef2" opacity="0.55" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<ellipse cx="178" cy="96" rx="40" ry="58" transform="rotate(24 178 96)" fill="#cfeef2" opacity="0.55" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<path d="M22 62 L62 128 M198 62 L158 128 M16 104 L70 104 M204 104 L150 104" stroke="#8fc8d8" stroke-width="4" opacity="0.8"/>'
+      + '<circle cx="40" cy="84" r="10" fill="' + p.glow + '" opacity="0.8"/><circle cx="180" cy="84" r="10" fill="' + p.glow + '" opacity="0.8"/>';
+  }
+  return '';
+}
+function foeBodySvg(look, p) {
+  const s = ' stroke="' + p.ink + '" stroke-width="6"';
+  if (look.body === 'ghost') {
+    return '<path d="M56 210 L56 118 Q56 66 110 66 Q164 66 164 118 L164 210 L140 192 L118 210 L96 192 L74 210Z" fill="' + p.body + '"' + s + '/>'
+      + '<ellipse cx="110" cy="152" rx="34" ry="40" fill="' + p.light + '" opacity="0.55"/>';
+  }
+  if (look.body === 'serpent') {
+    return '<ellipse cx="110" cy="198" rx="74" ry="20" fill="' + p.dark + '"' + s + '/>'
+      + '<ellipse cx="110" cy="180" rx="58" ry="19" fill="' + p.body + '"' + s + '/>'
+      + '<path d="M84 182 Q78 118 92 92 L128 92 Q142 118 136 182Z" fill="' + p.body + '"' + s + '/>'
+      + '<path d="M96 176 Q92 130 100 104 M124 176 Q128 130 120 104" stroke="' + p.light + '" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  }
+  if (look.body === 'wide') {
+    return '<rect x="46" y="100" width="128" height="106" rx="36" fill="' + p.body + '"' + s + '/>'
+      + '<rect x="66" y="118" width="88" height="66" rx="24" fill="' + p.light + '" opacity="0.5"/>'
+      + '<path d="M46 138 L174 138" stroke="' + p.dark + '" stroke-width="7"/>';
+  }
+  if (look.body === 'tall') {
+    return '<path d="M58 210 L72 106 Q110 90 148 106 L162 210 Q110 222 58 210Z" fill="' + p.body + '"' + s + '/>'
+      + '<path d="M110 104 L110 208" stroke="' + p.dark + '" stroke-width="6"/>'
+      + '<circle cx="110" cy="128" r="6" fill="' + p.brass + '"/><circle cx="110" cy="154" r="6" fill="' + p.brass + '"/>'
+      + '<circle cx="110" cy="180" r="6" fill="' + p.brass + '"/>';
+  }
+  // round and beast share a plump torso; beast adds paws and a tail
+  let out = '';
+  if (look.tail === 'rat') {
+    out += '<path d="M52 190 Q6 196 14 156 Q20 128 44 138" fill="none" stroke="#e8a0a8" stroke-width="9" stroke-linecap="round"/>';
+  }
+  out += '<ellipse cx="110" cy="152" rx="58" ry="54" fill="' + p.body + '"' + s + '/>'
+    + '<ellipse cx="110" cy="164" rx="34" ry="36" fill="' + p.light + '" opacity="0.65"/>';
+  if (look.fuzz) {
+    out += '<path d="M62 128 q-10 8 0 16 M158 128 q10 8 0 16 M70 108 q-12 4 -8 14 M150 108 q12 4 8 14" stroke="' + p.cream + '" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  }
+  if (look.body === 'beast') {
+    out += '<ellipse cx="74" cy="206" rx="20" ry="11" fill="' + p.dark + '"' + s + '/>'
+      + '<ellipse cx="146" cy="206" rx="20" ry="11" fill="' + p.dark + '"' + s + '/>';
+  }
+  return out;
+}
+function foeArmsSvg(look, p) {
+  const s = ' stroke="' + p.ink + '" stroke-width="6"';
+  let out = '';
+  if (look.legs === 'spider') {
+    out += '<path d="M56 150 L18 132 M54 176 L14 178 M62 198 L28 214 M164 150 L202 132 M166 176 L206 178 M158 198 L192 214" stroke="' + p.deep + '" stroke-width="11" stroke-linecap="round" fill="none"/>';
+  }
+  if (look.arms === 'rock') {
+    out += '<path d="M52 112 L14 168 L44 186 L66 140Z" fill="' + p.dark + '"' + s + '/>'
+      + '<path d="M168 112 L206 168 L176 186 L154 140Z" fill="' + p.dark + '"' + s + '/>'
+      + '<circle cx="30" cy="180" r="17" fill="' + p.body + '"' + s + '/>'
+      + '<circle cx="190" cy="180" r="17" fill="' + p.body + '"' + s + '/>';
+  } else if (look.body !== 'serpent') {
+    out += '<path d="M60 128 Q30 146 36 178" fill="none" stroke="' + p.dark + '" stroke-width="17" stroke-linecap="round"/>'
+      + '<path d="M160 128 Q190 146 184 178" fill="none" stroke="' + p.dark + '" stroke-width="17" stroke-linecap="round"/>'
+      + '<circle cx="37" cy="182" r="13" fill="' + p.light + '"' + s + '/>'
+      + '<circle cx="183" cy="182" r="13" fill="' + p.light + '"' + s + '/>';
+    if (look.claws) {
+      out += '<path d="M28 192 l-6 12 M40 194 l-2 13 M192 192 l6 12 M180 194 l2 13" stroke="' + p.cream + '" stroke-width="5" stroke-linecap="round"/>';
+    }
+  }
+  if (look.shield) {
+    out += '<path d="M8 118 L58 104 L58 162 Q58 196 33 208 Q8 196 8 162Z" fill="' + p.dark + '" stroke="' + p.brass + '" stroke-width="6"/>'
+      + '<path d="M33 128 q14 18 0 38 q-14 -20 0 -38" fill="#ff9a2a"/><circle cx="33" cy="156" r="7" fill="#ffd76a"/>';
+  }
+  return out;
+}
+function foeWeaponSvg(kind, p) {
+  if (!kind) return '';
+  const s = ' stroke="' + p.ink + '" stroke-width="5"';
+  if (kind === 'sword') {
+    return '<path d="M186 176 L214 96 L202 92 L176 168Z" fill="#dfe8ff"' + s + '/>'
+      + '<rect x="168" y="166" width="34" height="11" rx="5" transform="rotate(-38 185 171)" fill="' + p.brass + '"' + s + '/>';
+  }
+  if (kind === 'staff') {
+    return '<path d="M190 206 L196 84" stroke="#6e4420" stroke-width="10" stroke-linecap="round"/>'
+      + '<circle cx="197" cy="70" r="17" fill="' + p.glow + '"' + s + '/><circle cx="197" cy="70" r="7" fill="' + p.cream + '"/>';
+  }
+  if (kind === 'lantern') {
+    return '<circle cx="190" cy="168" r="30" fill="#ffd76a" opacity="0.3"/>'
+      + '<path d="M183 182 Q190 158 197 182" fill="none" stroke="' + p.ink + '" stroke-width="5"/>'
+      + '<rect x="172" y="180" width="37" height="34" rx="8" fill="#3a2a14" stroke="' + p.brass + '" stroke-width="5"/>'
+      + '<path d="M190 188 q9 10 0 20 q-9 -10 0 -20" fill="#ffb35c"/>';
+  }
+  if (kind === 'signal') {
+    return '<path d="M192 210 L192 108" stroke="' + p.ink + '" stroke-width="10" stroke-linecap="round"/>'
+      + '<rect x="172" y="52" width="40" height="62" rx="12" fill="#241a30" stroke="' + p.brass + '" stroke-width="5"/>'
+      + '<circle cx="192" cy="70" r="10" fill="#ff5a4d"/><circle cx="192" cy="96" r="10" fill="#7ee787"/>';
+  }
+  if (kind === 'club') {
+    return '<path d="M182 184 L208 104 Q222 118 212 140 L196 192Z" fill="#7a5230"' + s + '/>'
+      + '<circle cx="204" cy="122" r="6" fill="' + p.cream + '"/><circle cx="198" cy="146" r="5" fill="' + p.cream + '"/>';
+  }
+  if (kind === 'trident') {
+    return '<path d="M190 208 L196 110 M178 82 L178 112 Q178 126 196 126 Q214 126 214 112 L214 82 M196 78 L196 126" fill="none" stroke="' + p.brass + '" stroke-width="8" stroke-linecap="round"/>';
+  }
+  if (kind === 'ticket') {
+    return '<rect x="162" y="156" width="52" height="34" rx="6" transform="rotate(-14 188 173)" fill="' + p.cream + '"' + s + '/>'
+      + '<path d="M172 168 l34 -8 M174 180 l30 -7" stroke="' + p.dark + '" stroke-width="4"/>';
+  }
+  if (kind === 'sign') {
+    return '<path d="M192 210 L192 128" stroke="' + p.ink + '" stroke-width="10" stroke-linecap="round"/>'
+      + '<rect x="158" y="82" width="68" height="46" rx="10" fill="#241a30" stroke="#ff6a3d" stroke-width="6"/>'
+      + '<path d="M172 105 h40 M196 92 l14 13 l-14 13" stroke="#ffb35c" stroke-width="7" fill="none" stroke-linecap="round"/>';
+  }
+  return '';
+}
+function foeHeadSvg(look, p, tier) {
+  const s = ' stroke="' + p.ink + '" stroke-width="6"';
+  let out = '';
+  // ears and horns sit behind the head
+  if (look.ears === 'round') {
+    out += '<circle cx="72" cy="40" r="19" fill="' + p.body + '"' + s + '/><circle cx="148" cy="40" r="19" fill="' + p.body + '"' + s + '/>'
+      + '<circle cx="72" cy="40" r="9" fill="#f2b8c6"/><circle cx="148" cy="40" r="9" fill="#f2b8c6"/>';
+  } else if (look.ears === 'point') {
+    out += '<path d="M76 48 L58 4 L102 30Z" fill="' + p.dark + '"' + s + '/>'
+      + '<path d="M144 48 L162 4 L118 30Z" fill="' + p.dark + '"' + s + '/>'
+      + '<path d="M76 38 L68 18 L90 30Z" fill="#f2b8c6"/><path d="M144 38 L152 18 L130 30Z" fill="#f2b8c6"/>';
+  } else if (look.ears === 'horn') {
+    out += '<path d="M74 44 Q44 30 48 2 Q72 16 84 34Z" fill="' + p.cream + '"' + s + '/>'
+      + '<path d="M146 44 Q176 30 172 2 Q148 16 136 34Z" fill="' + p.cream + '"' + s + '/>';
+  }
+  if (look.gear === 'hood') {
+    out += '<path d="M110 16 Q168 30 162 96 Q140 74 110 74 Q80 74 58 96 Q52 30 110 16Z" fill="' + p.dark + '"' + s + '/>';
+  }
+  if (look.gear === 'sun') {
+    let rays = '';
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      rays += '<path d="M' + Math.round(110 + Math.cos(a) * 52) + ' ' + Math.round(72 + Math.sin(a) * 52)
+        + ' L' + Math.round(110 + Math.cos(a) * 72) + ' ' + Math.round(72 + Math.sin(a) * 72)
+        + '" stroke="' + p.brass + '" stroke-width="10" stroke-linecap="round"/>';
+    }
+    out += rays + '<circle cx="110" cy="72" r="54" fill="none" stroke="' + p.brass + '" stroke-width="7"/>';
+  }
+  // the head itself (ghost and serpent bodies already carry theirs)
+  if (look.body !== 'ghost') {
+    out += '<circle cx="110" cy="74" r="46" fill="' + p.body + '"' + s + '/>'
+      + '<path d="M76 44 Q110 28 144 44" stroke="' + p.light + '" stroke-width="7" fill="none" stroke-linecap="round"/>';
+  }
+  // faces
+  const angryEyes = '<path d="M76 70 L98 78 L76 88Z" fill="' + p.glow + '"/><path d="M144 70 L122 78 L144 88Z" fill="' + p.glow + '"/>'
+    + '<path d="M72 60 L100 70 M148 60 L120 70" stroke="' + p.deep + '" stroke-width="8" stroke-linecap="round"/>';
+  if (look.face === 'visor') {
+    out += '<rect x="72" y="64" width="76" height="20" rx="10" fill="' + p.deep + '"/>'
+      + '<path d="M80 74 h24 M116 74 h24" stroke="' + p.glow + '" stroke-width="8" stroke-linecap="round"/>'
+      + '<path d="M88 104 h44 M96 96 v16 M110 96 v16 M124 96 v16" stroke="' + p.deep + '" stroke-width="6" stroke-linecap="round"/>';
+  } else if (look.face === 'hollow') {
+    out += '<ellipse cx="90" cy="76" rx="11" ry="16" fill="' + p.deep + '"/><ellipse cx="130" cy="76" rx="11" ry="16" fill="' + p.deep + '"/>'
+      + '<circle cx="90" cy="72" r="4" fill="' + p.glow + '"/><circle cx="130" cy="72" r="4" fill="' + p.glow + '"/>'
+      + '<ellipse cx="110" cy="104" rx="9" ry="12" fill="' + p.deep + '"/>';
+  } else if (look.face === 'round') {
+    out += '<circle cx="90" cy="74" r="14" fill="#fff"/><circle cx="130" cy="74" r="14" fill="#fff"/>'
+      + '<circle cx="92" cy="76" r="7" fill="' + p.deep + '"/><circle cx="128" cy="76" r="7" fill="' + p.deep + '"/>'
+      + '<path d="M98 102 Q110 110 122 102" stroke="' + p.deep + '" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  } else if (look.face === 'mask') {
+    out += '<ellipse cx="110" cy="78" rx="34" ry="40" fill="' + p.cream + '"' + s + '/>'
+      + '<ellipse cx="96" cy="72" rx="7" ry="11" fill="' + p.deep + '"/><ellipse cx="124" cy="72" rx="7" ry="11" fill="' + p.deep + '"/>'
+      + '<path d="M96 102 Q110 94 124 102" stroke="' + p.deep + '" stroke-width="6" fill="none" stroke-linecap="round"/>'
+      + '<path d="M110 38 v14" stroke="#ff6a3d" stroke-width="6" stroke-linecap="round"/>';
+  } else if (look.face === 'beak') {
+    out += angryEyes
+      + '<path d="M110 84 L84 104 Q110 116 136 104Z" fill="#f0a83e"' + s + '/>'
+      + '<path d="M92 106 Q110 128 128 106 L122 132 L110 118 L98 132Z" fill="' + p.dark + '"/>';
+  } else if (look.face === 'snout') {
+    out += angryEyes
+      + '<ellipse cx="110" cy="102" rx="27" ry="19" fill="' + p.light + '"' + s + '/>'
+      + '<ellipse cx="110" cy="94" rx="11" ry="8" fill="' + p.deep + '"/>'
+      + '<path d="M110 102 v8 M110 110 Q98 118 90 110 M110 110 Q122 118 130 110" stroke="' + p.deep + '" stroke-width="5" fill="none" stroke-linecap="round"/>'
+      + '<path d="M94 112 l5 12 6-10 M126 112 l-5 12 -6-10" fill="#fff"/>'
+      + '<path d="M66 96 l-22 -4 M68 106 l-22 4 M154 96 l22 -4 M152 106 l22 4" stroke="' + p.cream + '" stroke-width="4" stroke-linecap="round"/>';
+    if (look.tongue) {
+      out += '<path d="M110 118 v18 M110 136 l-9 10 M110 136 l9 10" stroke="#ff5a6e" stroke-width="6" fill="none" stroke-linecap="round"/>';
+    }
+  } else { // grin
+    out += angryEyes
+      + '<path d="M78 100 Q110 128 142 100 L134 126 L120 110 L110 130 L100 110 L86 126Z" fill="' + p.deep + '"/>'
+      + '<path d="M90 106 l6 14 6-12 M118 106 l6 14 6-12" fill="#fff"/>';
+  }
+  // headgear over the top
+  if (look.gear === 'crest') {
+    out += '<path d="M92 34 Q84 4 104 12 Q100 26 106 34 Q112 6 128 16 Q118 28 122 38Z" fill="' + p.glow + '"' + s + '/>';
+  } else if (look.gear === 'antenna') {
+    out += '<path d="M88 36 Q70 8 52 12 M132 36 Q150 8 168 12" fill="none" stroke="' + p.deep + '" stroke-width="6" stroke-linecap="round"/>'
+      + '<circle cx="50" cy="12" r="9" fill="' + p.glow + '"/><circle cx="170" cy="12" r="9" fill="' + p.glow + '"/>';
+  } else if (look.gear === 'sparkcrown') {
+    out += '<path d="M84 38 Q58 6 34 16 M110 30 Q110 2 110 -6 M136 38 Q162 6 186 16" fill="none" stroke="' + p.deep + '" stroke-width="6" stroke-linecap="round"/>'
+      + '<path d="M34 4 q12 13 0 26 q-12 -13 0 -26" fill="#ff9a2a"/><path d="M110 -14 q13 14 0 28 q-13 -14 0 -28" fill="#ffd76a"/>'
+      + '<path d="M186 4 q12 13 0 26 q-12 -13 0 -26" fill="#ff9a2a"/>'
+      + '<circle cx="34" cy="20" r="5" fill="#fff3d6"/><circle cx="110" cy="6" r="6" fill="#fff3d6"/><circle cx="186" cy="20" r="5" fill="#fff3d6"/>';
+  } else if (look.gear === 'witchhat') {
+    out += '<path d="M110 0 L146 52 L74 52Z" fill="' + p.dark + '"' + s + '/>'
+      + '<ellipse cx="110" cy="54" rx="58" ry="11" fill="' + p.dark + '"' + s + '/>'
+      + '<rect x="88" y="40" width="44" height="12" fill="' + p.brass + '"/>';
+  } else if (look.gear === 'cap') {
+    out += '<path d="M66 52 Q70 14 110 14 Q150 14 154 52Z" fill="' + p.dark + '"' + s + '/>'
+      + '<rect x="60" y="48" width="100" height="13" rx="6" fill="' + p.deep + '"/>'
+      + '<circle cx="110" cy="34" r="10" fill="' + p.brass + '"/><path d="M104 34 h12" stroke="' + p.deep + '" stroke-width="4"/>';
+  } else if (look.gear === 'helmet') {
+    out += '<path d="M62 76 Q58 22 110 20 Q162 22 158 76 L146 76 Q148 38 110 36 Q72 38 74 76Z" fill="' + p.dark + '"' + s + '/>'
+      + '<path d="M104 24 Q116 -14 162 -6 Q136 6 128 30 Q116 14 104 24Z" fill="#ff6a3d"' + s + '/>'
+      + '<rect x="60" y="72" width="100" height="10" rx="5" fill="' + p.brass + '"/>';
+  } else if (look.gear === 'stack') {
+    out += '<rect x="88" y="-2" width="44" height="42" rx="8" fill="' + p.dark + '"' + s + '/>'
+      + '<rect x="80" y="-8" width="60" height="16" rx="7" fill="' + p.deep + '"/>'
+      + '<circle cx="110" cy="18" r="9" fill="#ff9a2a"/><circle cx="110" cy="18" r="4" fill="#ffd76a"/>';
+  } else if (look.gear === 'shell') {
+    out += '<path d="M64 52 Q110 6 156 52 Q110 34 64 52Z" fill="' + p.dark + '"' + s + '/>'
+      + '<path d="M84 40 Q110 22 136 40" stroke="' + p.light + '" stroke-width="6" fill="none"/>';
+  }
+  if (tier === 'elite' && look.gear !== 'helmet' && look.gear !== 'sparkcrown') {
+    out += '<path d="M84 26 L92 6 L104 20 L112 2 L122 20 L134 6 L140 26Z" fill="' + p.brass + '"' + s + '/>';
+  }
+  if (look.collar) {
+    out += '<path d="M74 122 Q110 140 146 122 L146 140 Q110 158 74 140Z" fill="#c23b2e"' + s + '/>'
+      + '<circle cx="110" cy="146" r="9" fill="' + p.brass + '"/>';
+  }
+  if (look.scarf) {
+    out += '<path d="M70 124 Q110 142 150 124 L150 142 Q110 160 70 142Z" fill="#e8e2cc"' + s + '/>'
+      + '<path d="M76 138 Q48 160 54 190 L76 176Z" fill="#e8e2cc"' + s + '/>';
+  }
+  return out;
+}
+function foeArtSvg(def) {
+  const look = FOE_LOOKS[def.art] || FOE_LOOKS.imp;
+  const p = foePalette(def.hue);
+  let core = '';
+  if (look.core) {
+    core = '<circle cx="110" cy="152" r="26" fill="' + p.deep + '" stroke="' + p.brass + '" stroke-width="6"/>'
+      + '<circle cx="110" cy="152" r="16" fill="#ff9a2a"/><circle cx="110" cy="152" r="8" fill="#fff3d6"/>'
+      + '<path d="M110 134 q11 13 0 27 q-11 -14 0 -27" fill="#ffd76a"/>';
+  }
+  if (look.cracks) {
+    core += '<path d="M70 118 l14 16 l-10 14 M150 112 l-12 18 l12 12" stroke="' + p.glow + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  }
+  return '<svg viewBox="0 0 220 220" class="foe-svg" aria-label="' + esc(def.name) + '">'
+    + '<ellipse cx="110" cy="208" rx="72" ry="11" fill="#000" opacity="0.4"/>'
+    + foeWingsSvg(look.wings, p)
+    + foeBodySvg(look, p)
+    + core
+    + foeArmsSvg(look, p)
+    + foeWeaponSvg(look.weapon, p)
+    + foeHeadSvg(look, p, def.tier)
+    + '</svg>';
+}
+// The conductor himself, drawn big and not emoji'd: peaked cap with a
+// brass badge, orange scarf flying, navy coat with brass buttons and a
+// furnace-lit rim down one side, a coal shovel raised in one hand and a
+// lit lantern in the other. He stands a third of the stage tall.
+function conductorSvg() {
+  const ink = ' stroke="#20102a" stroke-width="5"';
+  return '<svg viewBox="0 0 170 196" class="conductor-svg" aria-label="the conductor">'
+    + '<ellipse cx="85" cy="188" rx="48" ry="8" fill="#ff8b2a" opacity="0.14"/>'
+    + '<ellipse cx="85" cy="188" rx="52" ry="8" fill="#000" opacity="0.4"/>'
+    + '<path d="M64 112 Q20 100 4 126 Q30 130 40 152 Q50 128 68 130Z" fill="#ff8b2a"' + ink + '/>'
+    + '<path d="M14 124 l16 4 M22 136 l14 2" stroke="#c24e06" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M66 150 L62 182 L80 182 L84 156 L90 182 L108 182 L104 150Z" fill="#3d4a7a"' + ink + '/>'
+    + '<path d="M56 182 h28 v10 h-34Z M88 182 h28 l6 10 h-34Z" fill="#4a2f16"' + ink + '/>'
+    + '<path d="M52 84 Q85 70 118 84 L124 154 Q85 166 46 154Z" fill="#36549e"' + ink + '/>'
+    + '<path d="M112 88 Q120 118 118 150" fill="none" stroke="#ffb35c" stroke-width="6" stroke-linecap="round" opacity="0.85"/>'
+    + '<path d="M58 90 Q52 120 54 148" fill="none" stroke="#7d97d8" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
+    + '<path d="M85 80 L85 158" stroke="#141f3d" stroke-width="5"/>'
+    + '<circle cx="74" cy="102" r="5" fill="#f0a83e"/><circle cx="74" cy="124" r="5" fill="#f0a83e"/>'
+    + '<circle cx="96" cy="102" r="5" fill="#f0a83e"/><circle cx="96" cy="124" r="5" fill="#f0a83e"/>'
+    + '<rect x="48" y="140" width="74" height="13" rx="5" fill="#3a2412"/><rect x="76" y="140" width="18" height="13" fill="#f0a83e"/>'
+    + '<path d="M56 92 Q30 104 28 132" fill="none" stroke="#36549e" stroke-width="17" stroke-linecap="round"/>'
+    + '<path d="M114 92 Q140 100 146 124" fill="none" stroke="#36549e" stroke-width="17" stroke-linecap="round"/>'
+    + '<circle cx="28" cy="138" r="10" fill="#f2c184"' + ink + '/>'
+    + '<circle cx="148" cy="130" r="10" fill="#f2c184"' + ink + '/>'
+    + '<circle cx="24" cy="162" r="34" fill="#ffd76a" opacity="0.38"/>'
+    + '<circle cx="24" cy="162" r="20" fill="#ffe9a8" opacity="0.4"/>'
+    + '<rect x="8" y="146" width="33" height="34" rx="8" fill="#3a2a14" stroke="#f0a83e" stroke-width="5"/>'
+    + '<path d="M24 153 q9 11 0 21 q-9 -10 0 -21" fill="#ffb35c"/>'
+    + '<path d="M148 132 L162 74" stroke="#a06a34" stroke-width="10" stroke-linecap="round"/>'
+    + '<path d="M146 40 L172 46 L168 82 Q156 92 146 80Z" fill="#cdd9f4"' + ink + '/>'
+    + '<path d="M154 48 L152 78" stroke="#8a9cc4" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M149 46 L168 50" stroke="#fff7e8" stroke-width="4" stroke-linecap="round"/>'
+    + '<circle cx="85" cy="54" r="31" fill="#f2c184"' + ink + '/>'
+    + '<circle cx="74" cy="54" r="4.5" fill="#20102a"/><circle cx="96" cy="54" r="4.5" fill="#20102a"/>'
+    + '<path d="M66 44 q8 -5 15 -1 M89 43 q8 -4 15 1" stroke="#5a3a1c" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+    + '<path d="M72 70 Q85 64 98 70 Q92 80 85 78 Q78 80 72 70Z" fill="#5a3a1c"/>'
+    + '<circle cx="64" cy="64" r="6" fill="#f0a080" opacity="0.7"/><circle cx="106" cy="64" r="6" fill="#f0a080" opacity="0.7"/>'
+    + '<path d="M52 40 Q56 8 85 8 Q114 8 118 40Z" fill="#2c4076"' + ink + '/>'
+    + '<path d="M60 34 Q64 14 84 11" fill="none" stroke="#7d97d8" stroke-width="5" stroke-linecap="round"/>'
+    + '<rect x="48" y="36" width="74" height="11" rx="5" fill="#16224a"/>'
+    + '<circle cx="85" cy="24" r="9" fill="#f0a83e"/><path d="M85 18 q6 6 0 12 q-6 -6 0 -12" fill="#c24e06"/>'
+    + '<path d="M56 80 Q85 96 114 80 L116 100 Q85 116 54 100Z" fill="#ff8b2a"' + ink + '/>'
+    + '<path d="M62 92 h46" stroke="#c24e06" stroke-width="5" stroke-linecap="round"/>'
+    + '</svg>';
+}
+function foeHtml(foe, index) {
+  const c = G.combat;
+  if (foe.hp <= 0) return '<div class="foe foe-dead"><div class="ash-pile">🌫</div><div class="foe-name">' + esc(foe.def.name) + ' — ash</div></div>';
+  const move = foe.moves[foe.moveIdx % foe.moves.length];
+  const intent = intentLabel(move, foe);
+  const hpPct = Math.max(0, Math.round(foe.hp / foe.maxHp * 100));
+  const statuses = [
+    foe.block > 0 ? '🛡 ' + foe.block : '',
+    foe.str > 0 ? '▲ ' + foe.str + ' STR' : '',
+    foe.vuln > 0 ? '◆ ' + foe.vuln + ' VULN' : '',
+    foe.weak > 0 ? '▼ ' + foe.weak + ' WEAK' : '',
+    foe.poison > 0 ? '♨ ' + foe.poison + ' SMOLDER' : '',
+  ].filter(Boolean).join(' · ');
+  const size = Math.round(224 * foe.def.scale / (c.foes.length === 3 ? 1.25 : c.foes.length === 2 ? 1.1 : 1));
+  // Just hit: flash white and recoil. In a staged screenshot the pose is
+  // frozen mid-recoil so the blow reads in a still frame.
+  const justHit = foe.flash && Date.now() - foe.flash < 520;
+  const hitCls = justHit ? ' foe-hit' + (G.shotMode ? ' foe-hit-frozen' : '') : '';
+  return '<div class="foe' + (c.target === index ? ' foe-targeted' : '') + hitCls + '" onclick="selectTarget(' + index + ')" title="Target ' + esc(foe.def.name) + '">'
+    + '<div class="intent intent-' + move.kind + '"><span class="intent-icon">' + intent.icon + '</span>'
+    + '<span class="intent-big">' + intent.big + '</span><span class="intent-text">' + intent.text + '</span></div>'
+    + '<div class="foe-art" style="width:' + size + 'px;height:' + size + 'px">' + foeArtSvg(foe.def) + '</div>'
+    + '<div class="foe-name">' + esc(foe.def.name) + (foe.def.tier !== 'normal' ? ' <span class="tier-tag">' + foe.def.tier.toUpperCase() + '</span>' : '') + '</div>'
+    + '<div class="hp-bar"><div class="hp-fill" style="width:' + hpPct + '%"></div><span>' + foe.hp + ' / ' + foe.maxHp + '</span></div>'
+    + (statuses ? '<div class="status-line">' + statuses + '</div>' : '<div class="status-line">&nbsp;</div>')
+    + '</div>';
+}
+function selectTarget(index) {
+  if (!G.combat || G.combat.busy || G.combat.over) return;
+  if (G.combat.foes[index] && G.combat.foes[index].hp > 0) G.combat.target = index;
+  SFX.click(); render();
+}
+function cycleTarget(dir) {
+  const c = G.combat; if (!c || c.busy || c.over) return;
+  const alive = c.foes.map((f, i) => f.hp > 0 ? i : -1).filter(i => i >= 0);
+  if (!alive.length) return;
+  const at = alive.indexOf(c.target);
+  c.target = alive[(at + dir + alive.length) % alive.length];
+  SFX.click(); render();
+}
+// The ember train at the last of the night, drawn big behind the fight:
+// locomotive with a glowing furnace door and headlamp, four lit
+// carriages, rails catching the light, ash mesas rimmed with the first
+// dawn and drifting ash over it all — midnight, but lifting.
+function trainBackdropSvg() {
+  let windows = '';
+  [70, 370, 670, 970].forEach(x => {
+    for (let i = 0; i < 4; i++) {
+      windows += '<rect x="' + (x + 20 + i * 62) + '" y="286" width="54" height="64" rx="11" fill="#ff9a2a" opacity="0.35"/>'
+        + '<rect x="' + (x + 26 + i * 62) + '" y="292" width="42" height="52" rx="9" fill="#ffd07a"/>'
+        + '<rect x="' + (x + 26 + i * 62) + '" y="292" width="42" height="52" rx="9" fill="none" stroke="#7a3c10" stroke-width="4"/>';
+    }
+  });
+  let cars = '';
+  [70, 370, 670, 970].forEach(x => {
+    cars += '<rect x="' + x + '" y="262" width="280" height="128" rx="18" fill="#425fa3" stroke="#eda04d" stroke-width="5"/>'
+      + '<rect x="' + (x - 8) + '" y="244" width="296" height="26" rx="13" fill="#2c3f74" stroke="#eda04d" stroke-width="4"/>'
+      + '<circle cx="' + (x + 62) + '" cy="408" r="24" fill="#10162c" stroke="#8a92c2" stroke-width="6"/>'
+      + '<circle cx="' + (x + 218) + '" cy="408" r="24" fill="#10162c" stroke="#8a92c2" stroke-width="6"/>';
+  });
+  let ties = '';
+  for (let x = 6; x < 1280; x += 46) ties += '<rect x="' + x + '" y="428" width="30" height="12" rx="3" fill="#3a2a1c"/>';
+  let stars = '';
+  [[90, 60], [240, 34], [420, 78], [610, 40], [790, 66], [950, 36], [1180, 120], [330, 120], [700, 118],
+   [160, 110], [520, 30], [880, 104], [1060, 150], [60, 150], [1240, 52]]
+    .forEach(p => { stars += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2" fill="#fff3d6" opacity="0.9"/>'; });
+  // Ash motes drifting up off the line, catching the furnace light.
+  let ash = '';
+  [[180, 210], [300, 160], [460, 230], [590, 180], [730, 220], [860, 170], [1010, 215], [1150, 185],
+   [240, 300], [660, 290], [940, 300], [1200, 270]]
+    .forEach(p => { ash += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#ffb35c" opacity="0.55"/>'; });
+  return '<svg viewBox="0 0 1280 498" preserveAspectRatio="xMidYMid slice" aria-label="the ember train">'
+    + '<defs><linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="#ff9a5c" stop-opacity="0"/>'
+    + '<stop offset="1" stop-color="#ff9a5c" stop-opacity="0.5"/></linearGradient></defs>'
+    + '<rect x="0" y="120" width="1280" height="180" fill="url(#dawn)"/>'
+    + '<ellipse cx="1060" cy="262" rx="430" ry="120" fill="#ffa05c" opacity="0.3"/>'
+    + '<circle cx="1136" cy="76" r="72" fill="#ffe9c4" opacity="0.22"/>'
+    + '<circle cx="1136" cy="76" r="36" fill="#f9f0da"/>'
+    + '<circle cx="1122" cy="64" r="8" fill="#e3d3ae"/><circle cx="1150" cy="90" r="6" fill="#e3d3ae"/>'
+    + stars
+    + '<path d="M0 252 L150 176 L300 252 L470 164 L640 252 L820 182 L990 252 L1140 190 L1280 252 L1280 498 L0 498Z" fill="#414f96"/>'
+    + '<path d="M0 252 L150 176 L300 252 L470 164 L640 252 L820 182 L990 252 L1140 190 L1280 252" fill="none" stroke="#9db1e8" stroke-width="4" opacity="0.65"/>'
+    + '<path d="M0 292 L220 228 L430 292 L660 222 L900 292 L1110 238 L1280 292 L1280 498 L0 498Z" fill="#323f7d"/>'
+    + '<path d="M0 292 L220 228 L430 292 L660 222 L900 292 L1110 238 L1280 292" fill="none" stroke="#ffb35c" stroke-width="3.5" opacity="0.45"/>'
+    + '<ellipse cx="540" cy="330" rx="380" ry="150" fill="#ff8b2a" opacity="0.24"/>'
+    + ash
+    + '<rect x="0" y="404" width="1280" height="94" fill="#2e2142"/>'
+    + '<ellipse cx="640" cy="440" rx="580" ry="30" fill="#ff9a2a" opacity="0.16"/>'
+    + '<g transform="translate(0,-36)">'
+    + cars + windows
+    // locomotive, centre stage, furnace door aglow
+    + '<g>'
+    + '<circle cx="452" cy="150" r="26" fill="#e6ebfa" opacity="0.6"/><circle cx="492" cy="118" r="34" fill="#e6ebfa" opacity="0.5"/>'
+    + '<circle cx="545" cy="84" r="42" fill="#e6ebfa" opacity="0.4"/>'
+    + '<rect x="428" y="176" width="34" height="76" rx="8" fill="#10162c" stroke="#c46a2a" stroke-width="4"/>'
+    + '<rect x="416" y="160" width="58" height="24" rx="9" fill="#10162c" stroke="#c46a2a" stroke-width="4"/>'
+    + '<rect x="402" y="252" width="238" height="92" rx="44" fill="#4a6cb0" stroke="#f0a83e" stroke-width="6"/>'
+    + '<path d="M420 268 Q520 252 620 268" fill="none" stroke="#9db1e8" stroke-width="6" opacity="0.7"/>'
+    + '<circle cx="640" cy="298" r="46" fill="#35497f" stroke="#f0a83e" stroke-width="6"/>'
+    + '<circle cx="640" cy="298" r="20" fill="#ffd76a"/><circle cx="640" cy="298" r="9" fill="#fff7e8"/>'
+    + '<path d="M686 282 L900 330 L686 344Z" fill="#ffd76a" opacity="0.17"/>'
+    + '<rect x="300" y="206" width="118" height="138" rx="14" fill="#425fa3" stroke="#f0a83e" stroke-width="6"/>'
+    + '<rect x="322" y="228" width="74" height="62" rx="10" fill="#ffd07a" stroke="#7a3c10" stroke-width="4"/>'
+    + '<path d="M288 206 L430 206 L404 176 L314 176Z" fill="#22315e" stroke="#c46a2a" stroke-width="4"/>'
+    + '<circle cx="470" cy="298" r="30" fill="#ff9a2a"/><circle cx="470" cy="298" r="17" fill="#ffd76a"/>'
+    + '<path d="M470 272 q14 16 0 34 q-14 -18 0 -34" fill="#fff3d6"/>'
+    + '<rect x="392" y="344" width="300" height="22" rx="9" fill="#10162c" stroke="#c46a2a" stroke-width="4"/>'
+    + '<path d="M692 366 L756 428 L640 428Z" fill="#8a3c10" stroke="#e08a3d" stroke-width="4"/>'
+    + '<circle cx="452" cy="404" r="36" fill="#10162c" stroke="#e08a3d" stroke-width="7"/><circle cx="452" cy="404" r="10" fill="#e08a3d"/>'
+    + '<circle cx="556" cy="404" r="36" fill="#10162c" stroke="#e08a3d" stroke-width="7"/><circle cx="556" cy="404" r="10" fill="#e08a3d"/>'
+    + '<circle cx="350" cy="412" r="26" fill="#10162c" stroke="#8a92c2" stroke-width="6"/>'
+    + '</g>'
+    + ties
+    + '<rect x="0" y="424" width="1280" height="7" fill="#b6c0e6"/><rect x="0" y="442" width="1280" height="7" fill="#7d89ba"/>'
+    + '</g></svg>';
+}
+// While choosing a card to burn, price the chain honestly from live state:
+// burn two, Ember rises, the hardest-hitting attack in hand lands for X.
+function planLineHtml() {
+  const c = G.combat;
+  if (!c.burnMode || c.hand.length < 3) return '';
+  const perBurn = 1 + (hasRelic('quiet_coal') ? 1 : 0);
+  const emberAfter = c.ember + 2 * perBurn;
+  // Energy after burning two other cards (first burn pays double with
+  // The Last Match); the priced card itself is never one of the two.
+  const energyAfter = c.energy + (hasRelic('last_match') && c.burns === 0 ? 3 : 2);
+  let best = null;
+  c.hand.forEach(inst => {
+    const def = cardDef(inst);
+    if (def.type === 'curse' || def.cost === 'X' || def.cost > energyAfter) return;
+    const fx = inst.up && def.upFx ? def.upFx : def.fx;
+    let total = 0; let all = false;
+    const target = currentTarget();
+    fx.forEach(e => {
+      // Price it with the engine's own maths: Strength and Ember add,
+      // Weak cuts a quarter, Vulnerable adds half again on the target.
+      if (e[0] === 'emberDmg') {
+        let dmg = emberAfter * e[1];
+        if (c.weakP > 0) dmg = Math.floor(dmg * 0.75);
+        total += target && target.vuln > 0 ? Math.floor(dmg * 1.5) : dmg;
+        return;
+      }
+      let dmg = e[1] + c.str + emberAfter;
+      if (c.weakP > 0) dmg = Math.floor(dmg * 0.75);
+      if (e[0] === 'dmg') total += target && target.vuln > 0 ? Math.floor(dmg * 1.5) : dmg;
+      if (e[0] === 'dmgAll') { total += dmg; all = true; }
+    });
+    if (total > 0 && (!best || total > best.total)) best = { name: cardName(inst), total, all };
+  });
+  if (!best) return '';
+  return '<div class="plan-line">PLAN: BURN 2 → EMBER ' + emberAfter + ' → '
+    + esc(best.name.toUpperCase()) + ' ' + best.total + (best.all ? ' TO ALL' : '') + '</div>';
+}
+function playerHtml() {
+  const c = G.combat; const r = G.run;
+  const hpPct = Math.max(0, Math.round(r.hp / r.maxHp * 100));
+  const statuses = [
+    c.block > 0 ? '🛡 ' + c.block + ' BLOCK' : '',
+    c.str > 0 ? '▲ ' + c.str + ' STR' : '',
+    c.dex > 0 ? '◆ ' + c.dex + ' DEX' : '',
+    c.thorns > 0 ? '🌵 ' + c.thorns : '',
+    c.weakP > 0 ? '▼ ' + c.weakP + ' WEAK' : '',
+    playerVuln() > 0 ? '◆ ' + playerVuln() + ' VULN' : '',
+    Object.keys(c.powers || {}).length
+      ? '✦ ' + Object.keys(c.powers).map(id => CARD_BY_ID[id].name).join(', ') : '',
+  ].filter(Boolean).join(' · ');
+  return '<div class="player-side">'
+    + '<div class="player-figures">'
+    + '<div class="furnace' + (c.burnMode ? ' furnace-hungry' : '') + '">'
+    + '<div class="furnace-door">🔥</div><div class="furnace-label">THE FURNACE</div>'
+    + '<div class="ember-count">EMBER ' + c.ember + ' 🔥</div>'
+    + '<div class="furnace-note">attacks +' + c.ember + '</div></div>'
+    + '<div class="conductor' + (G.hurtFlash && Date.now() - G.hurtFlash < 520 ? ' conductor-hit' : '') + '">' + conductorSvg() + '</div>'
+    + '</div>'
+    + '<div class="foe-name">THE CONDUCTOR</div>'
+    + '<div class="hp-bar player-hp"><div class="hp-fill" style="width:' + hpPct + '%"></div><span>' + r.hp + ' / ' + r.maxHp + '</span></div>'
+    + '<div class="status-line">' + (statuses || '&nbsp;') + '</div>'
+    + '</div>';
+}
+function handHtml() {
+  const c = G.combat;
+  const n = c.hand.length;
+  // Big hands shrink and overlap more, so 10 cards never cover the
+  // energy orb or the END TURN button.
+  const scale = n <= 6 ? 1 : n === 7 ? 0.92 : n === 8 ? 0.85 : n === 9 ? 0.78 : 0.72;
+  const overlap = n <= 6 ? 13 : n === 7 ? 24 : n === 8 ? 34 : n === 9 ? 42 : 50;
+  const tilt = n <= 6 ? 3 : 2.2;
+  return '<div class="hand">' + c.hand.map((inst, i) => {
+    const spread = n <= 1 ? 0 : (i - (n - 1) / 2);
+    // A shallow fan, lifted clear of the bottom edge, so the rules text
+    // on the outer cards is never clipped by the stage.
+    const style = 'transform:rotate(' + (spread * tilt) + 'deg) translateY('
+      + Math.abs(spread) * 2 + 'px) scale(' + scale + ');z-index:' + (10 + i)
+      + ';margin:0 -' + overlap + 'px';
+    return cardHtml(inst, { inHand: true, style, onclick: 'playCard(' + i + ')' });
+  }).join('') + '</div>';
+}
+// A starburst where a blow lands: ring, eight spikes, white-hot core.
+function burstSvg(big) {
+  let spikes = '';
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + 0.4;
+    const r1 = big ? 34 : 26, r2 = (big ? 74 : 56) * (i % 2 ? 0.72 : 1);
+    spikes += '<path d="M' + Math.round(80 + Math.cos(a - 0.16) * r1) + ' ' + Math.round(80 + Math.sin(a - 0.16) * r1)
+      + ' L' + Math.round(80 + Math.cos(a) * r2) + ' ' + Math.round(80 + Math.sin(a) * r2)
+      + ' L' + Math.round(80 + Math.cos(a + 0.16) * r1) + ' ' + Math.round(80 + Math.sin(a + 0.16) * r1)
+      + 'Z" fill="#ffb35c" stroke="#c24e06" stroke-width="3"/>';
+  }
+  return '<svg viewBox="0 0 160 160" class="fx-burst-svg">'
+    + '<circle cx="80" cy="80" r="' + (big ? 62 : 48) + '" fill="none" stroke="#ffd76a" stroke-width="6" opacity="0.85"/>'
+    + spikes
+    + '<circle cx="80" cy="80" r="' + (big ? 30 : 23) + '" fill="#ff9a2a"/>'
+    + '<circle cx="80" cy="80" r="' + (big ? 17 : 13) + '" fill="#fff7e8"/></svg>';
+}
+function sparksHtml(big) {
+  let out = '';
+  for (let i = 0; i < 10; i++) {
+    const angle = Math.round(i * 36 + (i % 3) * 9);
+    const dist = (big ? 92 : 68) + (i % 4) * 16;
+    out += '<span class="fx-spark' + (i % 3 === 0 ? ' fx-spark-white' : '') + '" style="--a:'
+      + angle + 'deg;--d:' + dist + 'px"></span>';
+  }
+  return out;
+}
+function burstAtHtml(fx, extraCls) {
+  const size = fx.big ? 158 : 124;
+  return '<div class="fx-burst' + (extraCls || '') + '" style="left:' + fx.x + '%;top:' + fx.y
+    + '%;width:' + size + 'px;height:' + size + 'px">' + burstSvg(fx.big) + sparksHtml(fx.big) + '</div>';
+}
+// The hit layer: every effect the engine reported, drawn over the scene.
+// In a staged screenshot animations freeze at their loudest frame.
+function fxHtml() {
+  if (!G.fx || !G.fx.length) return '';
+  const W = 1280, H = 470;
+  const items = G.fx.map(fx => {
+    if (fx.kind === 'hit') {
+      const x1 = fx.fromX / 100 * W, y1 = fx.fromY / 100 * H;
+      const x2 = fx.x / 100 * W, y2 = fx.y / 100 * H;
+      const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 120;
+      const d = 'M' + Math.round(x1) + ' ' + Math.round(y1) + ' Q' + Math.round(cx) + ' '
+        + Math.round(cy) + ' ' + Math.round(x2) + ' ' + Math.round(y2);
+      return '<svg class="fx-arc-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">'
+        + '<path class="fx-arc' + (fx.hostile ? ' fx-arc-hostile' : '') + '" pathLength="100" d="' + d + '"/>'
+        + '<path class="fx-arc-core" pathLength="100" d="' + d + '"/></svg>'
+        + burstAtHtml(fx);
+    }
+    if (fx.kind === 'burst') return burstAtHtml(fx);
+    if (fx.kind === 'burn') {
+      const left = Math.round(fx.fromX / 100 * W - 38);
+      const top = Math.round(fx.fromY / 100 * H - 53);
+      const dx = Math.round((fx.x - fx.fromX) / 100 * W);
+      const dy = Math.round((fx.y - fx.fromY) / 100 * H);
+      return '<div class="fx-burn-card" style="left:' + left + 'px;top:' + top
+        + 'px;--dx:' + dx + 'px;--dy:' + dy + 'px"><span class="fx-burn-flame">🔥</span>'
+        + '<span class="fx-burn-name">' + esc(fx.label || '') + '</span></div>'
+        + burstAtHtml({ x: fx.x, y: fx.y, big: false }, ' fx-burst-delay');
+    }
+    if (fx.kind === 'sweep') {
+      return '<div class="fx-sweep"><span class="fx-sweep-line" style="top:30%"></span>'
+        + '<span class="fx-sweep-line" style="top:47%"></span>'
+        + '<span class="fx-sweep-line" style="top:64%"></span>'
+        + '<div class="fx-sweep-chip">ENEMY TURN ▶</div></div>';
+    }
+    return '';
+  }).join('');
+  return '<div class="fx-layer' + (G.shotMode ? ' fx-frozen' : '') + '">' + items + '</div>';
+}
+// The counts strip along the bottom edge, read off the data tables so the
+// numbers can never drift from the game that is actually in the box.
+function countsStripHtml() {
+  const bosses = FOE_POOL.filter(f => f.tier === 'boss').length;
+  const parts = [
+    [CARD_POOL.length, 'CARDS'], [FOE_POOL.length, 'FOES'], [RELIC_POOL.length, 'RELICS'],
+    [EVENT_POOL.length, 'EVENTS'], [POTION_POOL.length, 'POTIONS'],
+    [MAP_FLOORS, 'FLOORS'], [bosses, 'BOSSES'],
+  ];
+  return '<div class="counts-strip">' + parts.map(p => '<span><b>' + p[0] + '</b> ' + p[1] + '</span>')
+    .join('<span class="counts-dot">·</span>') + '</div>';
+}
+// First battle only: four short beats over the fight, one at a time,
+// skippable, remembered between runs. Never in staged screenshots.
+function finishTutorial() {
+  G.tutorialDone = true;
+  try { localStorage.setItem('emberline-tutorial-done', '1'); } catch (e) { /* fine */ }
+  render();
+}
+function nextTutorialStep() {
+  G.tutorialStep += 1;
+  if (G.tutorialStep >= TUTORIAL_STEPS.length) finishTutorial();
+  else render();
+}
+function tutorialHtml() {
+  if (G.tutorialDone || G.shotMode) return '';
+  if (!G.run || G.run.kills > 0 || G.run.floor > 1) return '';
+  const step = TUTORIAL_STEPS[G.tutorialStep];
+  if (!step) return '';
+  return '<div class="tutorial" role="dialog" aria-label="Tutorial: ' + esc(step[0]) + '">'
+    + '<div class="tutorial-kicker">FIRST RIDE · ' + (G.tutorialStep + 1) + '/' + TUTORIAL_STEPS.length + '</div>'
+    + '<b>' + esc(step[0]) + '</b><p>' + esc(step[1]) + '</p>'
+    + '<div class="tutorial-actions">'
+    + '<button class="ghost-button tutorial-skip" onclick="finishTutorial()">Skip tutorial</button>'
+    + '<button class="big-button tutorial-next" onclick="nextTutorialStep()">'
+    + (G.tutorialStep === TUTORIAL_STEPS.length - 1 ? 'Got it ▶' : 'Next ▶') + '</button>'
+    + '</div></div>';
+}
+function battleHtml() {
+  const c = G.combat;
+  return topBarHtml()
+    + '<div class="battle-scene">'
+    + '<div class="scene-banner">BURN YOUR HAND TO FEED THE FIRE</div>'
+    + '<div class="train-backdrop">' + trainBackdropSvg() + '</div>'
+    + planLineHtml()
+    + playerHtml()
+    + '<div class="foe-row">' + c.foes.map(foeHtml).join('') + '</div>'
+    + '<div class="battle-log" aria-live="polite">' + c.log.map(esc).join('<br>') + '</div>'
+    + tutorialHtml()
+    + floatersHtml()
+    + fxHtml()
+    + '</div>'
+    + '<div class="battle-controls">'
+    + '<div class="controls-stack">'
+    + '<div class="energy-orb"><div class="energy-num">' + c.energy + '<small>/' + c.maxEnergy + '</small></div><div class="energy-label">ENERGY ⚡</div></div>'
+    + '<div class="pile-row"><button class="pile" title="View draw pile" onclick="showPileView(\'draw\')">🂠<b>' + c.drawPile.length + '</b><span>DRAW PILE</span></button>'
+    + '<button class="pile" title="View discard pile" onclick="showPileView(\'discard\')">🗑<b>' + c.discard.length + '</b><span>DISCARD</span></button></div>'
+    + '</div>'
+    + '<button class="burn-button' + (c.burnMode ? ' burn-active' : '') + '"'
+    + (c.busy || c.over ? ' disabled' : ' onclick="toggleBurnMode()"') + '>'
+    + (c.burnMode ? '🔥 PICK A CARD TO BURN!' : '🔥 BURN A CARD → +1⚡ +1 EMBER') + '</button>'
+    + handHtml()
+    + '<div class="controls-stack">'
+    + '<button class="end-turn-button"'
+    + (c.busy || c.over ? ' disabled' : ' onclick="endTurn()"')
+    + '>' + (c.busy ? 'FOES MOVE…' : 'END TURN ⏭') + '<small>turn ' + c.turn + ' · key E</small></button>'
+    + '<div class="pile-row"><button class="pile" title="View burned / exhausted cards" onclick="showPileView(\'exhaust\')">🌫<b>' + c.exhaust.length + '</b><span>BURNED</span></button>'
+    + '<button class="pile" title="View your whole deck" onclick="toggleDeckView()">🂠<b>' + G.run.deck.length + '</b><span>DECK</span></button></div>'
+    + '</div>'
+    + '</div>'
+    + countsStripHtml()
+    + deckViewHtml();
+}
+function toggleBurnMode() {
+  if (!G.combat || G.combat.busy || G.combat.over) return;
+  G.combat.burnMode = !G.combat.burnMode;
+  if (G.combat.burnMode) battleLog('The furnace door yawns open. Pick a card to burn.');
+  SFX.burn(); render();
+}
