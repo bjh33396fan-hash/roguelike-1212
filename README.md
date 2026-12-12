@@ -1,5 +1,9 @@
 # EMBERLINE
 
+[![make.fun bounty](https://make.fun/badge/best-roguelike-deckbuilder-game-20261211-1600.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261211-1600)
+[![rank](https://make.fun/badge/best-roguelike-deckbuilder-game-20261211-1600/bjh33396fan-hash/roguelike-1212/rank.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261211-1600)
+[![reward](https://make.fun/badge/best-roguelike-deckbuilder-game-20261211-1600/bjh33396fan-hash/roguelike-1212/reward.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261211-1600)
+
 **Burn your hand to feed the fire.**
 
 The ash took the sun a century ago, then the cities, then every station but
